@@ -408,6 +408,8 @@ small { font-size: 12px; line-height: 1.5; }
 .gb-body .tag { align-self: flex-start; }
 .gb-body h2 { font-size: 23px; font-weight: 600; letter-spacing: 3px; color: #f7eedc; text-shadow: 0 2px 16px rgba(0, 0, 0, .6); }
 .gb-body p { font-size: 10.5px; color: rgba(231, 223, 208, .78); }
+.gb-body .gacha-price { margin-top: 1px; font-size: 10px; letter-spacing: .3px; color: rgba(240, 226, 200, .9); }
+.gb-body .gacha-price b { color: var(--gold); font-weight: 600; }
 .gb-actions { display: flex; gap: 8px; margin-top: 8px; }
 .gb-actions .btn { flex: 1; padding: 0 8px; }
 .gb-actions .btn small { display: inline; font-size: 9.5px; opacity: .72; }
@@ -590,6 +592,28 @@ small { font-size: 12px; line-height: 1.5; }
 .offline-hero p { font-size: 11.5px; color: #ccc0ab; line-height: 1.65; }
 .offline-hero p b { color: var(--gold); }
 .confirm-text { font-size: 12.5px; color: #c9bea9; line-height: 1.8; }
+.buy-head { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 14px; background: rgba(4, 10, 13, .42); border: 1px solid var(--line-soft); margin-bottom: 10px; }
+.buy-head > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.buy-head span { font-size: 10px; color: var(--muted); letter-spacing: .5px; }
+.buy-head b { font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--gold); line-height: 1.25; }
+.buy-head b small { font-family: var(--sans); font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.buy-head > div > small { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); line-height: 1.5; }
+.buy-qty-card { padding: 11px; border-radius: 15px; border: 1px solid var(--line-soft); background: rgba(4, 10, 13, .42); }
+.qty-control { display: flex; align-items: center; gap: 8px; }
+.qty-btn { flex: 0 0 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--gold); font-size: 22px; line-height: 1; }
+.qty-btn:active { background: rgba(233, 194, 124, .14); }
+.qty-btn:disabled { opacity: .32; }
+.qty-input { flex: 1; height: 42px; padding: 0 8px; text-align: center; font-size: 17px; font-weight: 600; color: #f0e3cc; -moz-appearance: textfield; appearance: textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.qty-presets { display: flex; gap: 6px; margin-top: 9px; }
+.qty-chip { flex: 1; min-height: 32px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); color: #cfc2ac; font-size: 11px; }
+.qty-chip:active { background: rgba(233, 194, 124, .14); color: var(--gold); }
+.buy-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+.buy-summary > div { padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .035); min-width: 0; }
+.buy-summary span { display: block; font-size: 9.5px; color: var(--muted); letter-spacing: .5px; }
+.buy-summary b { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #efe3cd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.buy-summary > div:first-child b { color: var(--gold); }
+.buy-msg { margin-top: 8px; min-height: 16px; }
 .prompt-body { display: flex; flex-direction: column; }
 .text-input { width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(4, 10, 13, .55); color: #efe4cf; font-size: 13px; outline: none; -webkit-user-select: text; user-select: text; }
 .text-input:focus { border-color: rgba(233, 194, 124, .55); box-shadow: 0 0 0 3px rgba(233, 194, 124, .08); }

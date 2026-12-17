@@ -460,7 +460,7 @@
       '<button class="setting-link danger" data-act="reset-game"><span class="set-ic">' + icon('close', 18) + '</span><div><b>重入轮回</b><small>清空当前存档并重新开始</small></div>' + icon('arrow', 16) + '</button>' +
       '</div>' +
       '</div>' +
-      '<div class="about"><span class="serif">帝尊世界</span><small>原创矢量水墨仙侠 · 离线放置 · v1.0</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
+      '<div class="about"><span class="serif">帝尊世界</span><small>原创矢量水墨仙侠 · 离线放置 · v1.0.3</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
   }
 
   function viewMarket() {
@@ -490,12 +490,14 @@
     const pets = D.PETS.map(p => '<span>' + (D.RARITY[p.rarity] || {}).name + ' · ' + p.name + '</span>').join('');
     return '<div class="gacha-grid"><div class="gacha-col">' +
       '<div class="gacha-banner" style="background-image:url(\'assets/art/sword.svg\')"><div class="gb-shade"></div><div class="gb-body"><span class="tag">神兵阁</span><h2 class="serif">万兵听令</h2><p>十连必得地品以上 · 五十抽内必得仙品</p>' +
-      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-equip" data-n="1">寻宝一次 <small>' + fmt(D.GACHA.equip.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-equip" data-n="10">十连 <small>' + fmt(D.GACHA.equip.cost10) + ' 元宝</small></button></div></div></div>' +
+      '<p class="gacha-price">每抽 <b>' + fmt(D.GACHA.equip.cost) + ' 元宝</b> · 十连 <b>' + fmt(D.GACHA.equip.cost10) + ' 元宝</b></p>' +
+      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-equip" data-n="1">单抽 <small>' + fmt(D.GACHA.equip.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-equip" data-n="10">十连 <small>' + fmt(D.GACHA.equip.cost10) + ' 元宝</small></button></div></div></div>' +
       '<div class="card pity-card"><span class="pity-ic">' + icon('gift', 16) + '</span><div><b>仙品保底</b><small>再寻 ' + Math.max(1, D.GACHA.equip.pity - (S.gacha.equipPity || 0)) + ' 次必得仙品 · 当前累计 ' + (S.gacha.equipPity || 0) + '</small><div class="bar small gold"><i style="width:' + Math.min(100, (S.gacha.equipPity || 0) / D.GACHA.equip.pity * 100) + '%"></i></div></div></div>' +
       '<details class="rates card"><summary>神兵阁概率</summary><p>' + rar + '</p><small>装备品阶与属性随当前境界提升；十连最后一抽保底地品；仙品保底计数在抽到仙品后重置。</small></details>' +
       '</div><div class="gacha-col">' +
       '<div class="gacha-banner pet-banner" id="petBanner" style="background-image:url(\'assets/art/secret.svg\')"><div class="gb-shade"></div><div class="gb-body"><span class="tag">万灵园</span><h2 class="serif">与灵同行</h2><p>十连必得玄品以上 · 五十抽内必得天品以上</p>' +
-      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-pet" data-n="1">寻灵一次 <small>' + fmt(D.GACHA.pet.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-pet" data-n="10">十连 <small>' + fmt(D.GACHA.pet.cost10) + ' 元宝</small></button></div></div></div>' +
+      '<p class="gacha-price">每抽 <b>' + fmt(D.GACHA.pet.cost) + ' 元宝</b> · 十连 <b>' + fmt(D.GACHA.pet.cost10) + ' 元宝</b></p>' +
+      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-pet" data-n="1">单抽 <small>' + fmt(D.GACHA.pet.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-pet" data-n="10">十连 <small>' + fmt(D.GACHA.pet.cost10) + ' 元宝</small></button></div></div></div>' +
       '<div class="card pity-card"><span class="pity-ic">' + icon('gift', 16) + '</span><div><b>天品保底</b><small>再寻 ' + Math.max(1, D.GACHA.pet.pity - (S.gacha.petPity || 0)) + ' 次必得天品以上 · 当前累计 ' + (S.gacha.petPity || 0) + '</small><div class="bar small gold"><i style="width:' + Math.min(100, (S.gacha.petPity || 0) / D.GACHA.pet.pity * 100) + '%"></i></div></div></div>' +
       '<details class="rates card"><summary>万灵园概率与灵宠</summary><p class="pet-rates">' + pets + '</p><small>重复灵宠会化为妖丹；每次寻灵也会累计保底计数，天品或仙品出现后重置。</small></details>' +
       '</div></div>' +
@@ -659,6 +661,7 @@
   }
   function modalContent(m) {
     if (m.type === 'item') return itemModal(m);
+    if (m.type === 'buy') return buyModal(m);
     if (m.type === 'gacha') return gachaModal(m);
     if (m.type === 'offline') return offlineModal(m);
     if (m.type === 'sweep') return sweepModal(m);
@@ -683,6 +686,58 @@
       '<div class="modal-actions">' +
       (found.where === 'bag' ? '<button class="btn ghost danger-text" data-act="modal-sell">回收 +' + fmt(E.itemPrice(item)) + ' 灵石</button><button class="btn primary" data-act="modal-equip">装备</button>' : '<button class="btn ghost" data-act="modal-unequip">卸下</button>') +
       '</div>';
+  }
+  function buyLimit(offer) {
+    return Math.max(0, Math.floor(Number(S.stones) / offer.price));
+  }
+  function buyModal(m) {
+    const offer = D.SHOP_ITEMS.find(x => x.id === m.itemId);
+    if (!offer) return modalHeader('购买商品') + '<p class="hint">这件商品已经不在货架上了。</p><div class="modal-actions"><button class="btn primary wide" data-act="modal-close">关闭</button></div>';
+    const it = D.ITEMS[offer.id], max = buyLimit(offer), owned = Math.floor(Number(S.items[offer.id]) || 0);
+    const qty = Math.max(1, Math.min(Math.floor(Number(m.qty) || 1), Math.max(1, max)));
+    return modalHeader('购买 · ' + it.name, it.desc) +
+      '<div class="buy-head">' + itemIcon(offer.id, 'big') +
+      '<div><span>单价</span><b>' + fmt(offer.price) + ' <small>灵石 / 个</small></b><small>持有灵石 ' + fmtInt(S.stones) + ' · 已有 ' + fmtInt(owned) + ' 个</small></div></div>' +
+      '<div class="buy-qty-card"><div class="qty-control">' +
+      '<button class="qty-btn" type="button" data-act="buy-step" data-step="-1" aria-label="减少数量">−</button>' +
+      '<input class="text-input qty-input" id="buyQty" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="' + Math.max(1, max) + '" step="1" value="' + qty + '" aria-label="购买数量">' +
+      '<button class="qty-btn" type="button" data-act="buy-step" data-step="1" aria-label="增加数量">+</button>' +
+      '</div><div class="qty-presets">' +
+      '<button class="qty-chip" type="button" data-act="buy-set" data-qty="1">1 个</button>' +
+      '<button class="qty-chip" type="button" data-act="buy-set" data-qty="10">10 个</button>' +
+      '<button class="qty-chip" type="button" data-act="buy-set" data-qty="max">最大</button>' +
+      '</div></div>' +
+      '<div class="buy-summary"><div><span>合计花费</span><b id="buyTotal">' + fmt(offer.price * qty) + ' 灵石</b></div><div><span>购买后持有</span><b id="buyOwned">' + fmtInt(owned) + ' → ' + fmtInt(owned + qty) + '</b></div></div>' +
+      '<p class="hint buy-msg" id="buyMsg">' + (max ? '本次最多可买 ' + fmtInt(max) + ' 个' : '灵石不足，暂时无法购买') + '</p>' +
+      '<div class="modal-actions"><button class="btn ghost" data-act="modal-close">取消</button><button class="btn primary" id="buyConfirm" data-act="buy-confirm"' + (max ? '' : ' disabled') + '>' + (max ? '确认购买' : '灵石不足') + '</button></div>';
+  }
+  function syncBuyModal() {
+    const m = UI.modal;
+    if (!m || m.type !== 'buy') return;
+    const offer = D.SHOP_ITEMS.find(x => x.id === m.itemId), inp = $('#buyQty');
+    if (!offer || !inp) return;
+    const max = buyLimit(offer), owned = Math.floor(Number(S.items[offer.id]) || 0);
+    const raw = String(inp.value || '').trim(), q = /^\d+$/.test(raw) ? parseInt(raw, 10) : 0;
+    const valid = q >= 1 && q <= max;
+    const totalEl = $('#buyTotal'), ownedEl = $('#buyOwned'), msgEl = $('#buyMsg'), btn = $('#buyConfirm');
+    if (totalEl) totalEl.textContent = q >= 1 ? fmt(offer.price * q) + ' 灵石' : '—';
+    if (ownedEl) ownedEl.textContent = q >= 1 ? fmtInt(owned) + ' → ' + fmtInt(owned + q) : '—';
+    if (msgEl) {
+      let msg = '本次最多可买 ' + fmtInt(max) + ' 个';
+      if (!raw) msg = '请输入购买数量';
+      else if (!/^\d+$/.test(raw) || q < 1) msg = '数量需为不小于 1 的整数';
+      else if (!max) msg = '灵石不足，暂时无法购买';
+      else if (q > max) msg = '灵石不足，本次最多可买 ' + fmtInt(max) + ' 个';
+      msgEl.textContent = msg;
+    }
+    if (btn) {
+      btn.disabled = !valid;
+      btn.textContent = valid ? '确认购买' : (q > max ? '灵石不足' : '确认购买');
+    }
+    const minus = document.querySelector('[data-act="buy-step"][data-step="-1"]');
+    const plus = document.querySelector('[data-act="buy-step"][data-step="1"]');
+    if (minus) minus.disabled = max < 1 || q <= 1;
+    if (plus) plus.disabled = max < 1 || q >= max;
   }
   function gachaModal(m) {
     const isPet = m.mode === 'pet';
@@ -944,9 +999,38 @@
       UI.modal = { type: 'gacha', mode: 'pet', results: res.results }; renderModal();
     },
     buy: function (el) {
-      const res = E.buy(S, el.dataset.id);
+      const offer = D.SHOP_ITEMS.find(x => x.id === el.dataset.id);
+      if (!offer) return fail('没有这件商品');
+      openModal({ type: 'buy', itemId: offer.id, qty: 1 });
+    },
+    'buy-step': function (el) {
+      const m = UI.modal; if (!m || m.type !== 'buy') return;
+      const offer = D.SHOP_ITEMS.find(x => x.id === m.itemId), inp = $('#buyQty');
+      if (!offer || !inp) return;
+      const max = buyLimit(offer), cur = Math.max(1, Math.floor(Number(inp.value) || 1));
+      const step = Number(el.dataset.step) === -1 ? -1 : 1;
+      inp.value = Math.max(1, Math.min(Math.max(1, max), cur + step));
+      syncBuyModal();
+    },
+    'buy-set': function (el) {
+      const m = UI.modal; if (!m || m.type !== 'buy') return;
+      const offer = D.SHOP_ITEMS.find(x => x.id === m.itemId), inp = $('#buyQty');
+      if (!offer || !inp) return;
+      const max = buyLimit(offer);
+      const q = el.dataset.qty === 'max' ? Math.max(1, max) : Math.max(1, Math.min(Math.max(1, max), Math.floor(Number(el.dataset.qty) || 1)));
+      inp.value = q;
+      syncBuyModal();
+    },
+    'buy-confirm': function () {
+      const m = UI.modal; if (!m || m.type !== 'buy') return;
+      const inp = $('#buyQty'), raw = String(inp && inp.value || '').trim();
+      if (!/^\d+$/.test(raw)) return fail('请输入购买数量');
+      const q = parseInt(raw, 10);
+      const res = E.buy(S, m.itemId, q);
       if (!res.ok) return fail(res.reason);
-      sfx('click'); toast('购得 ' + D.ITEMS[el.dataset.id].name); persist(); renderAll();
+      sfx('click'); haptic(6);
+      toast('购得 ' + D.ITEMS[m.itemId].name + ' ×' + fmtInt(res.qty) + '，花费 ' + fmt(res.price) + ' 灵石');
+      persist(); closeModal(); renderAll();
     },
     exchange: function () {
       const res = E.exchange(S);
@@ -1139,6 +1223,9 @@
   }
   function boot() {
     document.addEventListener('click', onClick);
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'buyQty') syncBuyModal();
+    });
     const raw = (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })();
     const loaded = E.loadState(raw);
     if (loaded) {
@@ -1171,6 +1258,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { if (UI.modal) cancelModal(); else if (UI.layer) closeLayer(); }
       if (e.key === 'Enter' && UI.intro === 'new') { const inp = $('#introName'); if (document.activeElement === inp) Actions['start-game'](); }
+      if (e.key === 'Enter' && e.target && e.target.id === 'buyQty') { e.preventDefault(); Actions['buy-confirm'](); }
     });
     // avoid long-press context menus on artwork/buttons
     document.addEventListener('contextmenu', function (e) {

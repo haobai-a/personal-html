@@ -480,13 +480,17 @@
   };
 
   /* ------------------------------------------------------------------ shop / alchemy / gacha */
-  E.buy = function (s, itemId) {
+  E.buy = function (s, itemId, qty) {
     const offer = D.SHOP_ITEMS.find(x => x.id === itemId);
     if (!offer) return { ok: false, reason: '没有这件商品' };
-    if (Math.floor(s.stones) < offer.price) return { ok: false, reason: '灵石不足' };
-    s.stones -= offer.price;
-    s.items[itemId] = (s.items[itemId] || 0) + 1;
-    return { ok: true, id: itemId, price: offer.price };
+    const n = Math.floor(Number(qty) || 1);
+    if (n < 1) return { ok: false, reason: '购买数量至少为 1' };
+    if (n > 1000000000) return { ok: false, reason: '购买数量过大' };
+    const total = offer.price * n;
+    if (Math.floor(s.stones) < total) return { ok: false, reason: '灵石不足' };
+    s.stones -= total;
+    s.items[itemId] = (s.items[itemId] || 0) + n;
+    return { ok: true, id: itemId, price: total, qty: n };
   };
   E.exchange = function (s) {
     E.ensureDaily(s);
