@@ -3,23 +3,34 @@
    ---------------------------------------------------------
    在「精选项目」区域挂上《帝尊世界》的可玩入口：
    · 首页  → 三张项目卡下方追加一条通栏卡片
-   · 作品页（#/projects）→ 项目列表下方追加同样的通栏卡片
+   · 作品页（#/projects）→ 作品列表所在的右栏内追加同一条入口
    静态注入，不改动打包产物里的 React 代码。
    ========================================================= */
 (function () {
   "use strict";
 
   var GAME = {
-    file: "assets/" + "\u5e1d\u5c0a\u4e16\u754c" + ".html", // assets/帝尊世界.html
+    file: "assets/dizun/index.html",
     name: "帝尊世界",
     en: "EMPEROR REALM",
-    version: "v1.3.0",
-    category: "文本修仙 · MUD",
-    desc: "一款纯前端运行的文字修仙游戏。从初入仙途到大乘飞升，靠刷怪、突破、装备与抉择把一条仙途走完。",
-    tags: ["境界突破", "战斗刷怪", "装备抉择", "本地存档"]
+    version: "v1.0.1",
+    category: "原创水墨仙侠 · 放置 RPG",
+    desc: "十二处秘境、回合战斗、破境渡劫、灵宠丹炉与离线修行。无需下载，浏览器即点即玩，进度自动保存在本机。",
+    tags: ["原创水墨", "回合战斗", "灵宠丹炉", "离线修行"],
+    stats: [
+      { value: "12", label: "处秘境" },
+      { value: "30", label: "关挑战" },
+      { value: "12", label: "种灵宠" }
+    ],
+    preview: {
+      desktop: "assets/dizun/preview/desktop.webp",
+      mobile: "assets/dizun/preview/mobile.webp"
+    }
   };
 
   var gameHref = encodeURI(GAME.file);
+  var previewDesktop = encodeURI(GAME.preview.desktop);
+  var previewMobile = encodeURI(GAME.preview.mobile);
   var ACCENT_FALLBACK = "#ff6b3d";
 
   /* ---------- 取站点主题色，深浅色都跟得上 ---------- */
@@ -77,80 +88,201 @@
   if (!document.getElementById("hb-game-style")) {
     var style = document.createElement("style");
     style.id = "hb-game-style";
-    style.textContent = [
-      /* 卡片外壳：一张放在项目列表里的通栏入口 */
-      ".hb-game{--hb-accent:#ff6b3d;box-sizing:border-box;position:relative;display:block;overflow:hidden;" +
-        "padding:clamp(14px,1.6vw,24px);color:inherit;text-decoration:none;outline:none;" +
-        "border:1px solid var(--hb-line,rgba(127,127,127,.22));" +
-        "background:var(--hb-canvas,#05080d);" +
-        "transition:border-color .32s,box-shadow .32s}",
-      ".hb-game:before{content:\"\";position:absolute;inset:0;pointer-events:none;z-index:0;" +
-        "background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--hb-accent) 12%,transparent),transparent 58%)," +
-        "radial-gradient(90% 90% at 100% 100%,color-mix(in srgb,var(--hb-accent) 7%,transparent),transparent 62%)}",
-      ".hb-game>*{position:relative;z-index:1}",
-      ".hb-game:hover,.hb-game:focus-visible{border-color:color-mix(in srgb,var(--hb-accent) 52%,transparent);" +
-        "box-shadow:0 24px 60px -34px color-mix(in srgb,var(--hb-accent) 65%,transparent)}",
-      ".hb-game:focus-visible{outline:2px solid var(--hb-accent);outline-offset:3px}",
-      /* 左右两栏 */
-      ".hb-game__card{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(20px,3vw,46px);" +
-        "align-items:center;text-decoration:none;color:inherit;outline:none}",
-      /* 外观区 */
-      ".hb-game__frame{position:relative;display:block;overflow:hidden;min-height:clamp(190px,22vw,280px);" +
-        "border:1px solid color-mix(in srgb,var(--hb-accent) 24%,transparent);" +
-        "background:color-mix(in srgb,var(--hb-canvas,#05080d) 86%,transparent)}",
-      ".hb-game__frame:before{content:\"\";position:absolute;inset:0;pointer-events:none;opacity:.5;" +
-        "background:radial-gradient(120% 92% at 16% 10%,color-mix(in srgb,var(--hb-accent) 20%,transparent),transparent 58%)," +
-        "repeating-linear-gradient(135deg,transparent 0 13px,color-mix(in srgb,var(--hb-ink,#fff) 4%,transparent) 13px 14px)}",
-      ".hb-game__frame:after{content:\"\";position:absolute;inset:8px;border:1px solid color-mix(in srgb,var(--hb-ink,#fff) 8%,transparent);pointer-events:none}",
-      ".hb-game__rune{position:relative;z-index:1;min-height:inherit;display:grid;grid-template-columns:auto auto;place-content:center;" +
-        "align-items:center;gap:clamp(16px,2.4vw,30px);padding:clamp(20px,3vw,36px);pointer-events:none}",
-      ".hb-game__rune-ring{width:clamp(84px,9vw,116px);height:clamp(84px,9vw,116px);border-radius:50%;display:grid;place-items:center;position:relative;" +
-        "border:1px solid color-mix(in srgb,var(--hb-accent) 52%,transparent)}",
-      ".hb-game__rune-ring:before{content:\"\";position:absolute;inset:9px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--hb-accent) 34%,transparent)}",
-      ".hb-game__rune-glyph{font-family:var(--nb-serif,\"Songti SC\",serif);font-size:clamp(36px,4.2vw,52px);line-height:1;color:var(--hb-accent);" +
-        "text-shadow:0 0 22px color-mix(in srgb,var(--hb-accent) 55%,transparent)}",
-      ".hb-game__rune-text{display:grid;gap:8px;justify-items:start}",
-      ".hb-game__rune-title{font-family:var(--nb-serif,\"Songti SC\",serif);font-size:clamp(26px,3vw,38px);letter-spacing:.2em;margin:0;color:var(--hb-ink,#f7f8fa)}",
-      ".hb-game__rune-sub{font-family:var(--nb-mono,monospace);font-size:9px;letter-spacing:.26em;text-transform:uppercase;margin:0;color:var(--hb-faint,#647a86)}",
-      /* 「可玩」角标 */
-      ".hb-game__badge{position:absolute;z-index:2;top:10px;left:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;" +
-        "border:1px solid color-mix(in srgb,var(--hb-accent) 58%,transparent);border-radius:999px;" +
-        "background:color-mix(in srgb,var(--hb-canvas,#05080d) 82%,transparent);" +
-        "font-family:var(--nb-mono,monospace);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--hb-ink,#f7f8fa)}",
-      ".hb-game__badge:before{content:\"\";width:5px;height:5px;border-radius:50%;background:var(--hb-accent);box-shadow:0 0 10px var(--hb-accent)}",
-      ".hb-game__cap{position:absolute;z-index:2;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;gap:12px;" +
-        "font-family:var(--nb-mono,monospace);font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--hb-faint,#647a86)}",
-      /* 文案区 */
-      ".hb-game__body{display:grid;gap:10px;align-content:start}",
-      ".hb-game__meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:0;" +
-        "font-family:var(--nb-mono,monospace);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--hb-faint,#647a86)}",
-      ".hb-game__title{font-family:var(--nb-sans,system-ui);font-size:clamp(24px,2.4vw,34px);font-weight:700;line-height:1.28;letter-spacing:-.01em;margin:0;color:var(--hb-ink,#f7f8fa)}",
-      ".hb-game__desc{font-size:13px;line-height:1.85;margin:0;color:var(--hb-muted,#93a9b4);max-width:58ch}",
-      ".hb-game__tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}",
-      ".hb-game__tag{font-family:var(--nb-mono,monospace);font-size:9px;letter-spacing:.12em;padding:4px 8px;" +
-        "border:1px solid var(--hb-line,rgba(127,127,127,.24));color:var(--hb-faint,#647a86);" +
-        "background:color-mix(in srgb,var(--hb-ink,#fff) 4%,transparent)}",
-      ".hb-game__cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:4px}",
-      ".hb-game__cta{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;border-radius:999px;" +
-        "border:1px solid color-mix(in srgb,var(--hb-accent) 72%,transparent);" +
-        "background:color-mix(in srgb,var(--hb-accent) 16%,transparent);color:var(--hb-ink,#f7f8fa);" +
-        "font-family:var(--nb-mono,monospace);font-size:10px;letter-spacing:.16em;text-transform:uppercase;" +
-        "transition:background-color .26s,color .26s}",
-      ".hb-game:hover .hb-game__cta{background:var(--hb-accent);color:var(--hb-accent-ink,#180803)}",
-      ".hb-game__cta svg{width:12px;height:12px;transition:transform .3s}",
-      ".hb-game:hover .hb-game__cta svg{transform:translate(2px,-2px)}",
-      ".hb-game__hint{font-family:var(--nb-mono,monospace);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--hb-faint,#647a86)}",
-      ".hb-game__note{font-family:var(--nb-mono,monospace);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--hb-faint,#647a86);margin:0 0 12px}",
+    style.textContent = `
+      .hb-game{
+        --hb-accent:#ff6b3d;--hb-gold:#e9c98e;--hb-jade:#7fd5bb;
+        box-sizing:border-box;position:relative;display:block;overflow:hidden;
+        padding:clamp(9px,1.4vw,20px);color:inherit;text-decoration:none;outline:none;
+        border:1px solid var(--hb-line,rgba(127,127,127,.22));
+        background:
+          radial-gradient(110% 150% at 0% 0%,color-mix(in srgb,var(--hb-accent) 8%,transparent),transparent 55%),
+          radial-gradient(80% 120% at 100% 100%,rgba(127,213,187,.045),transparent 60%),
+          var(--hb-canvas,#05080d);
+        transition:border-color .32s,box-shadow .32s;
+      }
+      .hb-game:hover,.hb-game:focus-visible{
+        border-color:color-mix(in srgb,var(--hb-accent) 48%,transparent);
+        box-shadow:0 26px 64px -36px color-mix(in srgb,var(--hb-accent) 60%,transparent);
+      }
+      .hb-game:focus-visible{outline:2px solid var(--hb-accent);outline-offset:3px}
+      .hb-game>*{position:relative;z-index:1}
+
+      .hb-game__card{
+        display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
+        gap:clamp(18px,2.8vw,44px);align-items:stretch;
+        color:inherit;text-decoration:none;
+      }
+
+      /* 左：游戏画面预览（桌面端窗口 + 手机端界面） */
+      .hb-game__showcase{
+        position:relative;display:block;overflow:hidden;
+        min-height:clamp(226px,23vw,306px);
+        border:1px solid color-mix(in srgb,var(--hb-gold) 22%,transparent);
+        background:
+          radial-gradient(95% 110% at 12% 0%,rgba(63,152,130,.30),transparent 56%),
+          radial-gradient(85% 105% at 100% 100%,rgba(214,159,74,.22),transparent 58%),
+          linear-gradient(145deg,#07110f,#090d13 72%);
+      }
+      .hb-game__showcase:before{
+        content:"";position:absolute;inset:0;pointer-events:none;
+        background-image:
+          linear-gradient(rgba(233,201,142,.06) 1px,transparent 1px),
+          linear-gradient(90deg,rgba(233,201,142,.06) 1px,transparent 1px);
+        background-size:32px 32px;opacity:.65;
+      }
+      .hb-game__showcase:after{
+        content:"";position:absolute;inset:0;pointer-events:none;
+        background:linear-gradient(180deg,rgba(4,9,9,.34),transparent 26%,transparent 68%,rgba(4,9,9,.42));
+      }
+      .hb-game__desk{
+        position:absolute;z-index:1;left:6%;top:13%;width:74%;height:72%;
+        overflow:hidden;border-radius:9px;border:1px solid rgba(233,201,142,.32);
+        background:#07100f;box-shadow:0 26px 40px -24px rgba(0,0,0,.9);
+      }
+      .hb-game__desk:before{
+        content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:15px;
+        background:linear-gradient(#0f1917,#0a1211);border-bottom:1px solid rgba(255,255,255,.07);
+      }
+      .hb-game__desk:after{
+        content:"";position:absolute;z-index:4;top:5px;left:9px;width:4px;height:4px;border-radius:50%;
+        background:var(--hb-gold);box-shadow:8px 0 0 #7c5b3d,16px 0 0 #3e7d70;opacity:.85;
+      }
+      .hb-game__desk img{
+        position:absolute;inset:0;display:block;width:100%;height:100%;
+        object-fit:cover;object-position:50% 18%;border:0;
+      }
+      .hb-game__phone{
+        position:absolute;z-index:2;right:5%;bottom:7%;
+        width:clamp(76px,8.6vw,108px);aspect-ratio:780/1688;
+        overflow:hidden;border-radius:18px;border:3px solid #0b1312;background:#050b0a;
+        box-shadow:0 20px 34px -14px rgba(0,0,0,.95),0 0 0 1px rgba(233,201,142,.35);
+      }
+      .hb-game__phone:before{
+        content:"";position:absolute;z-index:2;top:5px;left:50%;width:26%;height:4px;
+        transform:translateX(-50%);border-radius:999px;background:#0b1312;
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
+      }
+      .hb-game__phone img{
+        display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;border:0;
+      }
+      .hb-game__badge{
+        position:absolute;z-index:5;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;
+        padding:5px 10px;border:1px solid rgba(233,201,142,.45);border-radius:999px;
+        background:rgba(4,10,9,.76);backdrop-filter:blur(8px);
+        font-family:var(--nb-mono,monospace);font-size:8px;line-height:1.2;letter-spacing:.16em;
+        text-transform:uppercase;color:#f4e4c2;
+      }
+      .hb-game__badge:before{
+        content:"";width:5px;height:5px;border-radius:50%;
+        background:var(--hb-jade);box-shadow:0 0 10px var(--hb-jade);
+      }
+      .hb-game__cap{
+        position:absolute;z-index:5;top:15px;right:14px;display:flex;gap:10px;
+        font-family:var(--nb-mono,monospace);font-size:8px;letter-spacing:.16em;
+        text-transform:uppercase;color:rgba(240,228,199,.64);
+      }
+
+      /* 右：文案与数据 */
+      .hb-game__body{
+        display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+        gap:10px;min-width:0;padding:2px 0;
+      }
+      .hb-game__meta{
+        display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;width:100%;
+        font-family:var(--nb-mono,monospace);font-size:9px;line-height:1.5;letter-spacing:.14em;
+        text-transform:uppercase;color:var(--hb-faint,#647a86);
+      }
+      .hb-game__title{
+        margin:0;font-family:var(--nb-serif,"Songti SC","STSong",serif);
+        font-size:clamp(30px,3.1vw,46px);font-weight:600;line-height:1.1;letter-spacing:.08em;
+        color:var(--hb-ink,#f7f8fa);
+      }
+      .hb-game__sub{
+        font-family:var(--nb-serif,"Songti SC","STSong",serif);
+        font-size:clamp(12px,1.15vw,15px);line-height:1.5;letter-spacing:.13em;
+        color:color-mix(in srgb,var(--hb-accent) 72%,var(--hb-ink,#f7f8fa));
+      }
+      .hb-game__desc{
+        margin:0;max-width:56ch;font-size:13px;line-height:1.85;color:var(--hb-muted,#93a9b4);
+      }
+      .hb-game__stats{
+        display:flex;width:100%;margin-top:2px;
+        border-top:1px solid var(--hb-line,rgba(127,127,127,.24));
+        border-bottom:1px solid var(--hb-line,rgba(127,127,127,.24));
+      }
+      .hb-game__stat{
+        flex:1;display:flex;align-items:baseline;gap:6px;min-width:0;
+        padding:9px 0 9px 12px;border-left:1px solid var(--hb-line,rgba(127,127,127,.24));
+      }
+      .hb-game__stat:first-child{border-left:0;padding-left:0}
+      .hb-game__stat b{
+        font-family:var(--nb-serif,"Songti SC",serif);font-size:17px;font-weight:600;line-height:1;
+        color:var(--hb-ink,#f7f8fa);
+      }
+      .hb-game__stat i{
+        font-style:normal;font-family:var(--nb-mono,monospace);font-size:8px;
+        letter-spacing:.1em;white-space:nowrap;color:var(--hb-faint,#647a86);
+      }
+      .hb-game__tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+      .hb-game__tag{
+        font-family:var(--nb-mono,monospace);font-size:9px;line-height:1.5;letter-spacing:.12em;
+        padding:4px 8px;border:1px solid var(--hb-line,rgba(127,127,127,.24));
+        color:var(--hb-faint,#647a86);background:color-mix(in srgb,var(--hb-ink,#fff) 4%,transparent);
+      }
+      .hb-game__cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:3px}
+      .hb-game__cta{
+        display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 20px;border-radius:999px;
+        border:1px solid var(--hb-accent);background:var(--hb-accent);color:var(--hb-accent-ink,#0a0d12);
+        font-family:var(--nb-mono,monospace);font-size:10px;font-weight:700;
+        letter-spacing:.16em;text-transform:uppercase;
+        transition:filter .26s,transform .26s;
+      }
+      .hb-game:hover .hb-game__cta{filter:brightness(1.12);transform:translateY(-1px)}
+      .hb-game__cta svg{width:12px;height:12px;transition:transform .3s}
+      .hb-game:hover .hb-game__cta svg{transform:translate(2px,-2px)}
+      .hb-game__hint{
+        font-family:var(--nb-mono,monospace);font-size:9px;line-height:1.6;
+        letter-spacing:.12em;color:var(--hb-faint,#647a86);
+      }
+      .hb-game__note{
+        margin:0 0 12px;font-family:var(--nb-mono,monospace);font-size:10px;
+        letter-spacing:.22em;text-transform:uppercase;color:var(--hb-faint,#647a86);
+      }
+
       /* 首页里作为整行卡片出现 */
-      ".nb-works>[data-hb-game=home]{grid-column:1/-1}",
+      .nb-works>[data-hb-game=home]{grid-column:1/-1}
+
       /* 入场：和站点其它卡片同一节奏 */
-      ".hb-game__reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}",
-      ".hb-game__reveal.is-in{opacity:1;transform:none}",
-      "@media (max-width:980px){.hb-game__card{grid-template-columns:minmax(0,1fr)}.hb-game__frame{min-height:180px}" +
-        ".hb-game__rune{padding:22px 16px}.hb-game__rune-ring{width:72px;height:72px}.hb-game__rune-glyph{font-size:32px}" +
-        ".hb-game__rune-title{font-size:24px}}",
-      "@media (prefers-reduced-motion:reduce){.hb-game__reveal{opacity:1;transform:none;transition:none}.hb-game,.hb-game__cta,.hb-game__cta svg{transition:none}}"
-    ].join("\n");
+      .hb-game__reveal{
+        opacity:0;transform:translateY(22px);
+        transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1);
+      }
+      .hb-game__reveal.is-in{opacity:1;transform:none}
+
+      @media (max-width:760px){
+        .hb-game{padding:10px}
+        .hb-game__card{grid-template-columns:minmax(0,1fr);gap:0}
+        .hb-game__showcase{min-height:190px}
+        .hb-game__desk{left:5%;top:12%;width:68%;height:74%}
+        .hb-game__phone{width:78px;right:5%;bottom:8%;border-radius:15px;border-width:2.5px}
+        .hb-game__body{padding:15px 4px 2px;gap:8px}
+        .hb-game__title{font-size:clamp(28px,7vw,34px)}
+        .hb-game__desc{
+          font-size:12.5px;line-height:1.75;display:-webkit-box;-webkit-line-clamp:2;
+          -webkit-box-orient:vertical;overflow:hidden;
+        }
+        .hb-game__stats,.hb-game__tags{display:none}
+        .hb-game__meta{font-size:8px}
+        .hb-game__badge{top:10px;left:10px;padding:4px 8px;font-size:7px}
+        .hb-game__cap{top:12px;right:12px;font-size:7px}
+        .hb-game__cta{min-height:38px;padding:0 16px;font-size:9px}
+        .hb-game__hint{font-size:8px}
+      }
+      @media (prefers-reduced-motion:reduce){
+        .hb-game__reveal{opacity:1;transform:none;transition:none}
+        .hb-game,.hb-game__cta,.hb-game__cta svg{transition:none}
+      }
+    `;
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -165,17 +297,33 @@
   var ARROW_SVG =
     '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  function buildRune() {
-    var rune = el("span", "hb-game__rune");
-    rune.setAttribute("aria-hidden", "true");
-    var ring = el("span", "hb-game__rune-ring");
-    ring.appendChild(el("span", "hb-game__rune-glyph", "\u5e1d"));
-    rune.appendChild(ring);
-    var text = el("span", "hb-game__rune-text");
-    text.appendChild(el("span", "hb-game__rune-title", GAME.name));
-    text.appendChild(el("span", "hb-game__rune-sub", GAME.en + " / " + GAME.version));
-    rune.appendChild(text);
-    return rune;
+  function buildPreview() {
+    var showcase = el("span", "hb-game__showcase");
+    showcase.setAttribute("aria-hidden", "true");
+
+    var desk = el("span", "hb-game__desk");
+    var deskImg = el("img");
+    deskImg.src = previewDesktop;
+    deskImg.alt = "";
+    deskImg.loading = "lazy";
+    deskImg.decoding = "async";
+    deskImg.draggable = false;
+    desk.appendChild(deskImg);
+    showcase.appendChild(desk);
+
+    var phone = el("span", "hb-game__phone");
+    var phoneImg = el("img");
+    phoneImg.src = previewMobile;
+    phoneImg.alt = "";
+    phoneImg.loading = "lazy";
+    phoneImg.decoding = "async";
+    phoneImg.draggable = false;
+    phone.appendChild(phoneImg);
+    showcase.appendChild(phone);
+
+    showcase.appendChild(el("span", "hb-game__badge", "Playable"));
+    showcase.appendChild(el("span", "hb-game__cap", GAME.version + " / " + GAME.en));
+    return showcase;
   }
 
   // 新标签页打不开时退回当前页跳转，避免被拦截后什么都没发生
@@ -198,6 +346,7 @@
       }
     });
   }
+
   function buildCard() {
     var card = el("a", "hb-game");
     paint(card);
@@ -206,25 +355,31 @@
     card.setAttribute("rel", "noopener noreferrer");
     card.setAttribute(
       "aria-label",
-      "\u6253\u5f00\u300a" + GAME.name + "\u300b\u6e38\u620f\uff08\u5728\u65b0\u6807\u7b7e\u9875\u4e2d\u6e38\u73a9\uff09"
+      "打开《" + GAME.name + "》游戏（在新标签页中游玩）"
     );
 
-    var frame = el("span", "hb-game__frame");
-    frame.appendChild(el("span", "hb-game__badge", "Playable"));
-    frame.appendChild(buildRune());
-    var cap = el("span", "hb-game__cap");
-    cap.setAttribute("aria-hidden", "true");
-    cap.appendChild(el("span", null, "Play in Browser"));
-    cap.appendChild(el("span", null, "No.04 / Local Save"));
-    frame.appendChild(cap);
+    var inner = el("span", "hb-game__card");
+    inner.appendChild(buildPreview());
 
     var body = el("span", "hb-game__body");
+
     var meta = el("span", "hb-game__meta");
     meta.appendChild(el("span", null, GAME.category));
     meta.appendChild(el("span", null, "GAME / 04"));
     body.appendChild(meta);
-    body.appendChild(el("span", "hb-game__title", GAME.name + " \u00b7 \u6587\u5b57\u4fee\u4ed9"));
+
+    body.appendChild(el("span", "hb-game__title", GAME.name));
+    body.appendChild(el("span", "hb-game__sub", "一念破苍穹 · 万古证帝尊"));
     body.appendChild(el("span", "hb-game__desc", GAME.desc));
+
+    var stats = el("span", "hb-game__stats");
+    GAME.stats.forEach(function (s) {
+      var stat = el("span", "hb-game__stat");
+      stat.appendChild(el("b", null, s.value));
+      stat.appendChild(el("i", null, s.label));
+      stats.appendChild(stat);
+    });
+    body.appendChild(stats);
 
     var tags = el("span", "hb-game__tags");
     GAME.tags.forEach(function (t) {
@@ -234,14 +389,12 @@
 
     var ctaRow = el("span", "hb-game__cta-row");
     var cta = el("span", "hb-game__cta");
-    cta.appendChild(document.createTextNode("\u8fdb\u5165\u6e38\u620f"));
+    cta.appendChild(document.createTextNode("进入仙途"));
     cta.insertAdjacentHTML("beforeend", ARROW_SVG);
     ctaRow.appendChild(cta);
-    ctaRow.appendChild(el("span", "hb-game__hint", "\u65b0\u6807\u7b7e\u9875\u8fd0\u884c \u00b7 \u672c\u5730\u5b58\u6863"));
+    ctaRow.appendChild(el("span", "hb-game__hint", "新标签页打开 · 进度保存在本机"));
     body.appendChild(ctaRow);
 
-    var inner = el("span", "hb-game__card");
-    inner.appendChild(frame);
     inner.appendChild(body);
     card.appendChild(inner);
     hookOpen(card);
@@ -293,7 +446,7 @@
       link.style.whiteSpace = "nowrap";
       link.style.flex = "0 0 auto";
       link.style.marginLeft = "auto";
-      link.appendChild(document.createTextNode("\u73a9\u6e38\u620f"));
+      link.appendChild(document.createTextNode("试玩游戏"));
       link.insertAdjacentHTML("beforeend", ARROW_SVG);
       hookOpen(link);
       if (viewAll) viewAll.parentNode.insertBefore(link, viewAll);
@@ -303,19 +456,30 @@
     return changed;
   }
 
-  /* ---------- 作品页：项目列表下方追加同一条入口 ---------- */
+  /* ---------- 作品页：项目列表所在的右栏内追加同一条入口 ---------- */
   function mountProjectsPage() {
     var changed = false;
     document.querySelectorAll(".nb-page--works").forEach(function (page) {
       if (page.querySelector('[data-hb-game="projects"]')) return;
       var grid = page.querySelector(".nb-page__grid");
+      var body = page.querySelector(".nb-page__body");
+      var list = body ? body.querySelector(".nb-work-grid") : null;
+
       var host = el("div", "hb-game__reveal");
       host.setAttribute("data-hb-game", "projects");
-      host.style.marginTop = "clamp(32px,6vh,72px)";
-      host.appendChild(el("p", "hb-game__note", "Extra Work / \u53ef\u76f4\u63a5\u8bd5\u73a9"));
+      host.appendChild(el("p", "hb-game__note", "Extra Work / 可直接试玩"));
       host.appendChild(buildCard());
-      if (grid && grid.nextSibling) page.insertBefore(host, grid.nextSibling);
-      else page.appendChild(host);
+
+      if (body && list) {
+        // 与项目列表同处右栏，读起来是一条完整的作品流
+        host.style.marginTop = "0";
+        body.insertBefore(host, list.nextSibling);
+      } else {
+        // 页面结构变化时保留兜底位置
+        host.style.marginTop = "clamp(32px,6vh,72px)";
+        if (grid && grid.nextSibling) page.insertBefore(host, grid.nextSibling);
+        else page.appendChild(host);
+      }
       reveal(host);
       changed = true;
     });
@@ -336,7 +500,7 @@
         cta.setAttribute("href", gameHref);
         cta.setAttribute("target", "_blank");
         cta.setAttribute("rel", "noopener noreferrer");
-        cta.appendChild(document.createTextNode("\u73a9\u6e38\u620f"));
+        cta.appendChild(document.createTextNode("玩游戏"));
         cta.insertAdjacentHTML(
           "beforeend",
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -353,7 +517,7 @@
       var host = el("div", "hb-game__reveal");
       host.setAttribute("data-hb-game", "classic-projects");
       host.style.marginTop = "clamp(32px,6vh,72px)";
-      host.appendChild(el("p", "hb-game__note", "Extra Work / \u53ef\u76f4\u63a5\u8bd5\u73a9"));
+      host.appendChild(el("p", "hb-game__note", "Extra Work / 可直接试玩"));
       host.appendChild(buildCard());
       inner.appendChild(host);
       reveal(host);
@@ -361,6 +525,7 @@
     }
     return changed;
   }
+
   /* ---------- 跟随路由重渲染补挂 ---------- */
   function mount() {
     var a = mountHomeWorks();
