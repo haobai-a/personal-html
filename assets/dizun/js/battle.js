@@ -84,7 +84,7 @@
       '<div class="bar hp enemy"><i id="bEnemyHp"></i></div>' +
       '<div class="hp-row"><span id="bEnemyHpText"></span><span class="shield-chip hidden" id="bEnemyShield"></span></div>' +
       '<div class="battle-intel">' + e.abilities.map(a => a.name).join(' · ') + '</div>' +
-      '<div class="seal-wrap"><div class="seal enemy-seal el-' + elKey(e.el) + '"><span class="seal-ring"></span><span class="seal-glyph serif" id="bEnemyGlyph">' + e.glyph + '</span></div><div class="fx-layer enemy" id="bEnemyFx"></div></div>' +
+    '<div class="seal-wrap"><div class="seal enemy-seal el-' + elKey(e.el) + '"><span class="seal-glyph serif" id="bEnemyGlyph">' + e.glyph + '</span></div><div class="fx-layer enemy" id="bEnemyFx"></div></div>' +
       '<div class="status-row" id="bEnemyStatus"></div>' +
       '</div>' +
       '<div class="arena-mid"><span class="vs">VS</span></div>' +
@@ -253,7 +253,7 @@
           const next = frontierNext(S, st.opts.regionId);
           if (next !== null) {
             st.pendingNext = next;
-            st.log.push('—— 战斗胜利：' + (st.reward.firstClear ? '首次通关奖励 +' + st.reward.yb + ' 元宝，' : '') + '灵石 +' + fmt(st.reward.stones) + '，修为 +' + fmt(st.reward.xp) + ' ——');
+    st.log.push('—— 战斗胜利：' + (st.reward.firstClear ? '首次通关奖励 +' + fmt(st.reward.yb) + ' 元宝，' : '') + '灵石 +' + fmt(st.reward.stones) + '，修为 +' + fmt(st.reward.xp) + ' ——');
             updateBattleDOM();
             st.nextTimer = setTimeout(function () {
               st.nextTimer = null;
@@ -315,7 +315,7 @@
       const clearedAll = rw.regionCleared;
       r.innerHTML = '<div class="result-card">' +
         '<div class="result-head"><span class="result-seal serif win">胜</span><div><h2 class="serif">' + (clearedAll ? '秘境通关' : '战斗胜利') + '</h2><small>' + esc(region.name) + ' · ' + E.stageLabel(region, b.stage) + (b.enemy.isBoss ? ' · 首领已伏诛' : '') + '</small></div></div>' +
-        (rw.firstClear ? '<div class="first-clear">' + (clearedAll ? '首次通关此秘境！' : '首次通关里程碑！') + ' 额外获得 ' + rw.yb + ' 元宝</div>' : '') +
+      (rw.firstClear ? '<div class="first-clear">' + (clearedAll ? '首次通关此秘境！' : '首次通关里程碑！') + ' 额外获得 ' + fmt(rw.yb) + ' 元宝</div>' : '') +
         rewardRows(rw) +
         (clearedAll ? '<p class="hint">' + esc(region.name) + ' 已完全通关，可继续探索更高境界的秘境。</p>' : '') +
         '<div class="result-actions">' +

@@ -13,7 +13,7 @@
     file: "assets/dizun/index.html",
     name: "帝尊世界",
     en: "EMPEROR REALM",
-    version: "v1.0.1",
+    version: "v1.0.2",
     category: "原创水墨仙侠 · 放置 RPG",
     desc: "十二处秘境、回合战斗、破境渡劫、灵宠丹炉与离线修行。无需下载，浏览器即点即玩，进度自动保存在本机。",
     tags: ["原创水墨", "回合战斗", "灵宠丹炉", "离线修行"],

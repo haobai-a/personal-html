@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   const DZ = root.DZ = root.DZ || {};
+  // 世界数值缩放：货币、气血、攻击、防御与对应消耗统一按此倍数放大
+const W = 10;
 
   const LEVEL_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
 
@@ -281,7 +283,7 @@
   };
 
   const BUILDINGS = [
-    { id: 'array', name: '聚灵阵', glyph: '阵', mat: 'herb', effect: '修为获取 +18% / 级', desc: '引四方灵气汇于洞府，修为自来。' },
+    { id: 'array', name: '聚灵阵', glyph: '阵', mat: 'herb', effect: '修为获取 +6% / 级', desc: '引四方灵气汇于洞府，修为自来。' },
     { id: 'forge', name: '铸剑炉', glyph: '炉', mat: 'core', effect: '攻击 +5% / 级', desc: '炉火不熄，剑意自生。' },
     { id: 'vein', name: '灵脉泉', glyph: '泉', mat: 'both', effect: '气血 +5%、灵石获取 +10% / 级', desc: '灵泉养脉，聚财亦养身。' },
     { id: 'garden', name: '灵兽园', glyph: '园', mat: 'herb', effect: '灵宠伤害 +12% / 级', desc: '灵兽栖于园中，日夜汲取草木精华。' }
@@ -292,14 +294,14 @@
     { id: 'he', name: '云鹤', glyph: '鹤', rarity: 'ling', el: '风', weight: 30, base: 0.22, passive: { dodge: 1.5, atkPct: 3 }, lore: '云海间自在来去的白鹤，最喜听人诵经。' },
     { id: 'lang', name: '青冥狼', glyph: '狼', rarity: 'ling', el: '木', weight: 30, base: 0.24, passive: { crit: 2, atkPct: 2 }, lore: '青篁谷中长大的灵狼，认定一个人便再不改。' },
     { id: 'hu', name: '赤狐', glyph: '狐', rarity: 'xuan', el: '火', weight: 20, base: 0.25, passive: { crit: 2.5, dodge: 1 }, lore: '尾尖一点赤焰，最会讨人欢心，也最会偷吃丹药。' },
-    { id: 'luan', name: '青鸾', glyph: '鸾', rarity: 'xuan', el: '风', weight: 18, base: 0.24, passive: { xpPct: 8, atkPct: 3 }, lore: '传说中为西王母传信的神鸟，羽色如碧空。' },
+    { id: 'luan', name: '青鸾', glyph: '鸾', rarity: 'xuan', el: '风', weight: 18, base: 0.24, passive: { xpPct: 4, atkPct: 3 }, lore: '传说中为西王母传信的神鸟，羽色如碧空。' },
     { id: 'gui', name: '玄龟', glyph: '龟', rarity: 'di', el: '水', weight: 20, base: 0.2, passive: { hpPct: 8, defPct: 8 }, lore: '背负河图，千年不语。它的安稳会让主人也心安。' },
     { id: 'baihu', name: '白虎', glyph: '虎', rarity: 'di', el: '金', weight: 18, base: 0.3, passive: { atkPct: 7, crit: 2 }, lore: '西境杀伐之灵，啸声可令百兽俯首。' },
     { id: 'qilin', name: '麒麟', glyph: '麟', rarity: 'tian', el: '雷', weight: 16, base: 0.34, passive: { atkPct: 10, hpPct: 6 }, lore: '祥瑞之兽，足下生云，行处风调雨顺。' },
     { id: 'tianhu', name: '九尾天狐', glyph: '尾', rarity: 'tian', el: '幻', weight: 14, base: 0.32, passive: { crit: 5, dodge: 3 }, lore: '一眼可乱道心，九尾可倾星海。' },
     { id: 'long', name: '真龙', glyph: '龙', rarity: 'xian', el: '雷', weight: 12, base: 0.4, passive: { atkPct: 16, crit: 5 }, lore: '万灵之长，一怒而星河倒卷。' },
-    { id: 'huang', name: '凤凰', glyph: '凰', rarity: 'xian', el: '火', weight: 10, base: 0.38, passive: { atkPct: 8, xpPct: 20 }, lore: '非梧桐不栖，非醴泉不饮，非万古不浴火。' },
-    { id: 'lu', name: '九色鹿', glyph: '鹿', rarity: 'tian', el: '木', weight: 14, base: 0.30, passive: { hpPct: 10, xpPct: 12 }, lore: '踏露而行，所过之处枯木逢春。据说它只肯亲近心无贪念的人。' },
+    { id: 'huang', name: '凤凰', glyph: '凰', rarity: 'xian', el: '火', weight: 10, base: 0.38, passive: { atkPct: 8, xpPct: 10 }, lore: '非梧桐不栖，非醴泉不饮，非万古不浴火。' },
+    { id: 'lu', name: '九色鹿', glyph: '鹿', rarity: 'tian', el: '木', weight: 14, base: 0.30, passive: { hpPct: 10, xpPct: 6 }, lore: '踏露而行，所过之处枯木逢春。据说它只肯亲近心无贪念的人。' },
     { id: 'hundun', name: '太初混沌兽', glyph: '沌', rarity: 'xian', el: '虚', weight: 8, base: 0.44, passive: { atkPct: 14, hpPct: 10, dodge: 3 }, lore: '生于天地未分之前，一呼一吸间自有星辰明灭。' }
   ];
   const PET = {}; PETS.forEach(p => { PET[p.id] = p; });
@@ -315,21 +317,21 @@
   };
 
   const RECIPES = [
-    { id: 'heal', out: 'pill_heal', name: '回春丹', desc: '恢复 40% 气血，护道必备。', cost: { herb: 2, stones: 15 } },
-    { id: 'xp', out: 'pill_xp', name: '聚气丹', desc: '省去五分钟打坐光阴。', cost: { herb: 3, core: 1, stones: 40 } },
-    { id: 'break', out: 'pill_break', name: '破境丹', desc: '渡劫破境，多一分底气。', cost: { herb: 5, core: 3, stones: 120 } }
+    { id: 'heal', out: 'pill_heal', name: '回春丹', desc: '恢复 40% 气血，护道必备。', cost: { herb: 2, stones: 15 * W } },
+    { id: 'xp', out: 'pill_xp', name: '聚气丹', desc: '省去五分钟打坐光阴。', cost: { herb: 3, core: 1, stones: 40 * W } },
+    { id: 'break', out: 'pill_break', name: '破境丹', desc: '渡劫破境，多一分底气。', cost: { herb: 5, core: 3, stones: 120 * W } }
   ];
 
   const SHOP_ITEMS = [
-    { id: 'pill_heal', price: 80 }, { id: 'pill_xp', price: 160 }, { id: 'pill_break', price: 420 },
-    { id: 'herb', price: 20 }, { id: 'core', price: 45 }
+    { id: 'pill_heal', price: 80 * W }, { id: 'pill_xp', price: 160 * W }, { id: 'pill_break', price: 420 * W },
+    { id: 'herb', price: 20 * W }, { id: 'core', price: 45 * W }
   ];
-  const EXCHANGE = { stones: 10000, yb: 30, dailyLimit: 2 };
+  const EXCHANGE = { stones: 10000 * W, yb: 30 * W, dailyLimit: 2 };
   const SWEEP_DAILY = 3;
 
   const GACHA = {
-    equip: { cost: 30, cost10: 270, pity: 50, tenFloor: 3, currency: 'yb' },
-    pet: { cost: 30, cost10: 270, pity: 50, tenFloor: 2, currency: 'yb' }
+    equip: { cost: 30 * W, cost10: 270 * W, pity: 50, tenFloor: 3, currency: 'yb' },
+    pet: { cost: 30 * W, cost10: 270 * W, pity: 50, tenFloor: 2, currency: 'yb' }
   };
 
   const DAILY_TASKS = [
@@ -361,7 +363,7 @@
     { id: 'tower', name: '塔中客', desc: '通关镇魂古塔', metric: 'tower', target: 30, reward: { yb: 200, core: 10 }, icon: '塔' },
     { id: 'secret', name: '秘境行者', desc: '通关云梦秘境', metric: 'secret', target: 30, reward: { yb: 300, core: 15 }, icon: '秘' },
     { id: 'endless', name: '无尽行者', desc: '无尽星渊通关第 60 层', metric: 'endless', target: 60, reward: { yb: 350, core: 20 }, icon: '渊' },
-    { id: 'stones', name: '富甲一方', desc: '持有灵石达到 10 万', metric: 'stonePeak', target: 100000, reward: { yb: 120 }, icon: '财' },
+    { id: 'stones', name: '富甲一方', desc: '持有灵石达到 1 亿', metric: 'stonePeak', target: 100000 * W, reward: { yb: 120 }, icon: '财' },
     { id: 'building', name: '洞府之主', desc: '任意洞府建筑达到 10 级', metric: 'buildingMax', target: 10, reward: { yb: 150, core: 6 }, icon: '府' },
     { id: 'region_luofu', name: '万剑归心', desc: '通关罗浮剑冢', metric: 'regionClear', region: 'luofu', target: 30, reward: { yb: 360, core: 18 }, icon: '剑' },
     { id: 'region_leichi', name: '雷池渡厄', desc: '通关九霄雷池', metric: 'regionClear', region: 'leichi', target: 30, reward: { yb: 520, core: 26 }, icon: '雷' },
@@ -370,9 +372,18 @@
     { id: 'emperor', name: '帝尊临世', desc: '突破至仙帝境', metric: 'realm', target: 11, reward: { yb: 1000 }, icon: '帝' }
   ];
 
+  // 每日任务与成就的元宝奖励同样按世界规模放大
+  [...DAILY_TASKS, ...ACHIEVEMENTS].forEach(item => {
+    if (item.reward && item.reward.yb) item.reward.yb *= W;
+  });
+  {
+    const stoneAch = ACHIEVEMENTS.find(a => a.id === 'stones');
+    if (stoneAch) stoneAch.desc = '持有灵石达到 ' + Math.round(stoneAch.target / 10000) + ' 万';
+  }
+
   DZ.Data = {
     LEVEL_CN, REALMS, REGIONS, ABILITIES, RARITIES, RARITY, SLOTS, SLOT, RARITY_PREFIX, AFFIXES,
     BUILDINGS, BUILDING, PETS, PET, PET_RARITY_WEIGHT, PET_DUP_CORE, ITEMS, RECIPES, SHOP_ITEMS,
-    EXCHANGE, SWEEP_DAILY, GACHA, DAILY_TASKS, ACHIEVEMENTS
+    EXCHANGE, SWEEP_DAILY, GACHA, DAILY_TASKS, ACHIEVEMENTS, SCALE: W
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,6 +4,18 @@
   const DZ = root.DZ = root.DZ || {};
   const D = DZ.Data;
   const E = DZ.Engine = DZ.Engine || {};
+  // 世界数值缩放：与 data.js 的 SCALE 保持一致
+  const W = D.SCALE || 1;
+  const SAVE_VERSION = 2;
+  E.SCALE = W;
+  E.SAVE_VERSION = SAVE_VERSION;
+  // 修为成长与挂机产出：数值整体放大后，修为门槛额外上调、挂机倍率下调
+  E.XP_NEED_BASE = 60 * W;
+  E.XP_CURVE = 1.42;
+  E.XP_LEVEL_STEP = 0.12;
+  E.IDLE_XP_SCALE = 0.3;
+  E.REALM_XP_BONUS = 0.02;
+  E.REALM_STONE_BONUS = 0.05;
 
   /* ------------------------------------------------------------------ utils */
   E._rng = Math.random;
@@ -37,12 +49,16 @@
   E.pow = function (s) { return s.realm + (s.level - 1) / 9; };
   E.baseAt = function (pow) {
     const m = Math.pow(1.40, pow);
-    return { hp: 160 * m, atk: 28 * m, def: 8 * m, crit: 5 + 0.18 * pow, dodge: 3 + 0.12 * pow };
+    return { hp: 160 * m * W, atk: 28 * m * W, def: 8 * m * W, crit: 5 + 0.18 * pow, dodge: 3 + 0.12 * pow };
   };
   E.xpNeed = function (s) {
     const p = E.pow(s);
-    return Math.round(30 * Math.pow(1.38, p) * (1 + 0.10 * (s.level - 1)));
+    return Math.round(E.XP_NEED_BASE * Math.pow(E.XP_CURVE, p) * (1 + E.XP_LEVEL_STEP * (s.level - 1)));
   };
+  // 旧版（v1）修为门槛，仅用于迁移旧存档的修为进度
+  function legacyXpNeed(realm, level) {
+    return Math.round(30 * Math.pow(1.38, realm + (level - 1) / 9) * (1 + 0.10 * (level - 1)));
+  }
   E.realmTitle = function (s) {
     return D.REALMS[s.realm].name + ' ' + D.LEVEL_CN[s.level - 1] + '层';
   };
@@ -68,10 +84,10 @@
   E.newState = function (name) {
     const now = Date.now();
     const s = {
-      version: 1, name: (name || '无名散修').trim().slice(0, 12) || '无名散修',
+      version: SAVE_VERSION, name: (name || '无名散修').trim().slice(0, 12) || '无名散修',
       createdAt: now, lastTick: now,
       realm: 0, level: 1, xp: 0,
-      stones: 120, yuanbao: 100,
+      stones: 120 * W, yuanbao: 100 * W,
       items: { pill_heal: 3, pill_xp: 1, pill_break: 0, herb: 4, core: 2 },
       bag: [], equipped: { weapon: null, robe: null, ring: null, talisman: null },
       pets: [], activePet: null,
@@ -93,6 +109,8 @@
 
   E.normalize = function (s) {
     if (!s || typeof s !== 'object') return null;
+    const rawVersion = parseInt(s.version, 10) || 1;
+    const rawStones = s.stones, rawYuanbao = s.yuanbao;
     const d = E.newState(s.name || '无名散修');
     ['version', 'name', 'createdAt', 'lastTick', 'realm', 'level', 'xp', 'stones', 'yuanbao', 'bag', 'pets', 'activePet',
       'buildings', 'adventure', 'firstClear', 'stats', 'daily', 'achievements', 'gacha', 'cooldowns', 'settings', 'flags', 'equipped', 'items']
@@ -124,6 +142,15 @@
     if (!s.settings) s.settings = { sound: true, haptics: true, auto: true };
     if (!s.flags) s.flags = {};
     if (s.activePet && !s.pets.some(p => p.id === s.activePet)) s.activePet = null;
+    // v1 存档迁移到 v2：货币按世界倍数补齐，修为进度按旧/新门槛等比例换算
+    if (rawVersion < SAVE_VERSION) {
+      s.stones = Math.max(0, Number(rawStones) || 0) * W;
+      s.yuanbao = Math.max(0, Number(rawYuanbao) || 0) * W;
+      s.stats.stonePeak = (Number(s.stats.stonePeak) || 0) * W;
+      const oldNeed = legacyXpNeed(s.realm, s.level);
+      if (oldNeed > 0) s.xp = Math.min(E.xpNeed(s), Math.round(s.xp * E.xpNeed(s) / oldNeed));
+    }
+    s.version = SAVE_VERSION;
     return s;
   };
 
@@ -185,10 +212,10 @@
     const tier = item.tier || 0;
     const m = Math.pow(1.38, tier) * r.mult * (1 + 0.06 * enh);
     switch (item.slot) {
-      case 'weapon': return { stat: 'atk', label: '攻击', value: Math.round(6 * m) };
-      case 'robe': return { stat: 'hp', label: '气血', value: Math.round(36 * m) };
+      case 'weapon': return { stat: 'atk', label: '攻击', value: Math.round(6 * m * W) };
+      case 'robe': return { stat: 'hp', label: '气血', value: Math.round(36 * m * W) };
       case 'ring': return { stat: 'crit', label: '暴击', value: round2((2.6 + 0.10 * tier) * r.mult * (1 + 0.05 * enh)) };
-      case 'talisman': return { stat: 'def', label: '防御', value: Math.round(3.2 * m) };
+      case 'talisman': return { stat: 'def', label: '防御', value: Math.round(3.2 * m * W) };
       default: return { stat: 'atk', label: '攻击', value: 0 };
     }
   };
@@ -215,7 +242,7 @@
   };
   E.itemPrice = function (item) {
     const r = D.RARITY[item.rarity] || D.RARITY.fan;
-    return Math.max(1, Math.round(10 * Math.pow(1.38, item.tier || 0) * r.sell));
+    return Math.max(1, Math.round(10 * Math.pow(1.38, item.tier || 0) * r.sell * W));
   };
   E.itemByUid = function (s, uid) {
     for (const k of Object.keys(s.equipped)) if (s.equipped[k] && s.equipped[k].uid === uid) return { item: s.equipped[k], where: 'equipped', slot: k };
@@ -234,7 +261,7 @@
   };
   E.enhanceCost = function (item) {
     return {
-      stones: Math.round(22 * Math.pow(1.38, item.tier || 0) * (1 + 0.45 * (item.enh || 0))),
+      stones: Math.round(22 * Math.pow(1.38, item.tier || 0) * (1 + 0.45 * (item.enh || 0)) * W),
       core: 1 + Math.floor((item.enh || 0) / 3)
     };
   };
@@ -305,7 +332,7 @@
   E.petMaxLevel = function (s) { return 10 + s.realm * 2; };
   E.petUpgradeCost = function (s, pet) {
     return {
-      stones: Math.round(20 * Math.pow(1.38, E.pow(s)) * Math.pow(1.5, (pet.level || 1) - 1)),
+      stones: Math.round(20 * Math.pow(1.38, E.pow(s)) * Math.pow(1.5, (pet.level || 1) - 1) * W),
       core: 1 + Math.floor((pet.level || 1) / 3)
     };
   };
@@ -329,7 +356,7 @@
     const b = s.buildings || {};
     pctAtk += 0.05 * (b.forge || 0);
     pctHp += 0.05 * (b.vein || 0);
-    let xpPct = 0.18 * (b.array || 0);
+    let xpPct = 0.06 * (b.array || 0);
     let stonePct = 0.10 * (b.vein || 0);
     const petDmgPct = 0.12 * (b.garden || 0);
     let pet = null, petBase = 0;
@@ -366,9 +393,10 @@
   E.idleRates = function (s) {
     const st = E.computeStats(s);
     const base = Math.pow(1.38, E.pow(s));
-    const rm = 0.05 * s.realm;
-    const xpPerSec = 1.6 * base * (1 + st.xpPct + rm);
-    const stonesPerSec = 1.2 * base * (1 + st.stonePct + rm);
+    const rmXp = E.REALM_XP_BONUS * s.realm;
+    const rmStone = E.REALM_STONE_BONUS * s.realm;
+    const xpPerSec = 1.6 * W * E.IDLE_XP_SCALE * base * (1 + st.xpPct + rmXp);
+    const stonesPerSec = 1.2 * W * base * (1 + st.stonePct + rmStone);
     const herbsPerMin = 0.35 * (1 + 0.02 * (s.buildings.array || 0));
     const coresPerMin = 0.12 * (1 + 0.02 * (s.buildings.forge || 0));
     return { xpPerSec: xpPerSec, stonesPerSec: stonesPerSec, herbsPerMin: herbsPerMin, coresPerMin: coresPerMin };
@@ -427,7 +455,7 @@
   E.buildingCost = function (s, id) {
     const lv = s.buildings[id] || 0;
     const b = D.BUILDING[id];
-    const stones = Math.round(32 * Math.pow(1.58, lv) * Math.pow(1.38, E.pow(s)));
+    const stones = Math.round(32 * Math.pow(1.58, lv) * Math.pow(1.38, E.pow(s)) * W);
     const n = 2 + Math.floor(lv * 1.5);
     const mats = b.mat === 'both' ? { herb: n, core: Math.max(1, Math.floor(n / 2)) } : (b.mat === 'herb' ? { herb: n } : { core: n });
     return { stones: stones, mats: mats };
@@ -600,7 +628,7 @@
   };
 
   /* ------------------------------------------------------------------ rewards / daily / achievements */
-  E.rewardStones = function (s, factor) { return Math.round(factor * 10 * Math.pow(1.38, E.pow(s))); };
+  E.rewardStones = function (s, factor) { return Math.round(factor * 10 * Math.pow(1.38, E.pow(s)) * W); };
   E.grantReward = function (s, reward) {
     const out = { yb: 0, stones: 0, items: {} };
     if (!reward) return out;
@@ -673,7 +701,7 @@
     }
     const metric = idx + (stage - 1) / 30;
     const mult = Math.pow(1.40, metric);
-    const base = { hp: 160 * mult, atk: 28 * mult, def: 8 * mult };
+    const base = { hp: 160 * mult * W, atk: 28 * mult * W, def: 8 * mult * W };
     const B = E.BALANCE;
     let hm = B.normal.hp, am = B.normal.atk, dm = B.normal.def;
     if (isElite) { hm = B.elite.hp; am = B.elite.atk; dm = B.elite.def; }
@@ -698,11 +726,11 @@
 
   E.makeTribulationEnemy = function (s) {
     const next = D.REALMS[Math.min(s.realm + 1, D.REALMS.length - 1)];
-    const metric = s.realm + 1.08;
+    const metric = s.realm + 1.12;
     const m = Math.pow(1.40, metric);
-    const hp = Math.round(160 * m * 0.80);
-    const atk = Math.round(28 * m * 0.55);
-    const def = Math.round(8 * m * 0.48);
+    const hp = Math.round(160 * m * 0.88 * W);
+    const atk = Math.round(28 * m * 0.60 * W);
+    const def = Math.round(8 * m * 0.50 * W);
     const types = ['heavy', 'regen'];
     if (s.realm + 1 >= 3) types.push('shield');
     const seen = {};
@@ -948,8 +976,8 @@
     const isNew = st > before;
     const metric = idx + (st - 1) / 30;
     const base = Math.pow(1.40, metric);
-    const xpGain = Math.max(1, Math.round(5.5 * base * (1 + 0.08 * s.realm)));
-    const stones = Math.max(1, Math.round(7 * base * (1 + 0.10 * s.realm)));
+    const xpGain = Math.max(1, Math.round(5.5 * base * (1 + 0.08 * s.realm) * W));
+    const stones = Math.max(1, Math.round(7 * base * (1 + 0.10 * s.realm) * W));
     const gotXp = E.grantXp(s, xpGain);
     const reward = {
       xp: gotXp.xp, stones: stones, herb: 0, core: 0, items: [], yb: 0,
@@ -974,7 +1002,7 @@
     }
     if (isNew) rs.cleared = st;
     if (isNew && st % 10 === 0) {
-      const bonus = st === 30 ? 100 : ((st % 30 === 0) ? 15 : 20);
+      const bonus = (st === 30 ? 100 : ((st % 30 === 0) ? 15 : 20)) * W;
       s.yuanbao += bonus;
       reward.yb += bonus; reward.firstClear = true;
       if (!Array.isArray(s.firstClear[region.id])) s.firstClear[region.id] = [];
@@ -1037,7 +1065,7 @@
     s.stats.wins = (s.stats.wins || 0) + 1;
     s.stats.battles = (s.stats.battles || 0) + 1;
     s.daily.counts.battle = (s.daily.counts.battle || 0) + 1;
-    const yb = 30 + s.realm * 10;
+    const yb = (30 + s.realm * 10) * W;
     s.yuanbao += yb;
     let unlocked = null;
     const region = D.REGIONS.find(r => r.reqRealm === s.realm);
@@ -1095,9 +1123,13 @@
     const idx = E.regionIndex(regionId);
     const base = Math.pow(1.40, idx + (stage - 1) / 30);
     return {
-      stones: Math.max(1, Math.round(7 * base * (1 + 0.10 * s.realm))),
-      xp: Math.max(1, Math.round(5.5 * base * (1 + 0.08 * s.realm)))
+      stones: Math.max(1, Math.round(7 * base * (1 + 0.10 * s.realm) * W)),
+      xp: Math.max(1, Math.round(5.5 * base * (1 + 0.08 * s.realm) * W))
     };
+  };
+  // 下一次破境时可获得的元宝（供界面对照显示）
+  E.tribulationReward = function (s) {
+    return (30 + Math.min(s.realm + 1, D.REALMS.length - 1) * 10) * W;
   };
   E.petSummary = function (petMeta, petRec) {
     if (!petMeta) return '';
@@ -1111,8 +1143,15 @@
     return Math.round((petMeta.base || 0.2) * (1 + 0.08 * ((level || 1) - 1)) * 100);
   };
   E.petMeta = function (petRec) { return petRec ? D.PET[petRec.id] : null; };
+  E.fmtStat = function (n) {
+    n = Number(n) || 0;
+    const abs = Math.abs(n);
+    if (abs >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '亿';
+    if (abs >= 1e4) return (n / 1e4).toFixed(2).replace(/\.?0+$/, '') + '万';
+    return String(Math.round(n * 100) / 100);
+  };
   E.itemBonusText = function (main) {
     if (main.stat === 'crit') return '+' + Number(main.value).toFixed(1) + '% 暴击';
-    return '+' + main.value + ' ' + main.label;
+    return '+' + E.fmtStat(main.value) + ' ' + main.label;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

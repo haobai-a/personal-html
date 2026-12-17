@@ -198,7 +198,7 @@
   /* ------------------------------------------------------------------ small components */
   function rewardTags(s, reward) {
     const tags = [];
-    if (reward.yb) tags.push('<span class="rw gold">' + icon('ingot', 12) + '+' + reward.yb + ' 元宝</span>');
+    if (reward.yb) tags.push('<span class="rw gold">' + icon('ingot', 12) + '+' + fmt(reward.yb) + ' 元宝</span>');
     if (reward.stonesFactor) tags.push('<span class="rw">' + icon('coin', 12) + '+' + fmt(E.rewardStones(s, reward.stonesFactor)) + ' 灵石</span>');
     ['herb', 'core', 'pill_heal', 'pill_xp', 'pill_break'].forEach(k => {
       if (reward[k]) tags.push('<span class="rw">' + esc(D.ITEMS[k].name) + ' ×' + reward[k] + '</span>');
@@ -353,7 +353,7 @@
     return '<div class="card tribulation-card">' +
       '<div class="trib-head"><span class="trib-seal serif">劫</span><div><h2 class="serif">心魔劫 · 破境</h2><small>渡劫成功即可踏入「' + nextRealm.name + '」</small></div></div>' +
       '<p class="trib-desc">' + nextRealm.desc + '</p>' +
-      '<div class="trib-reward"><span>破境奖励</span><b>' + icon('ingot', 13) + ' ' + (30 + (S.realm + 1) * 10) + ' 元宝</b></div>' +
+      '<div class="trib-reward"><span>破境奖励</span><b>' + icon('ingot', 13) + ' ' + fmt(E.tribulationReward(S)) + ' 元宝</b></div>' +
       (hasPill ? '<label class="check-row"><input type="checkbox" id="useBreakPill" checked><span class="checkbox-ui"></span><span>服用破境丹（本场气血、攻击、防御 +25%）<em>×' + Math.floor(S.items.pill_break) + '</em></span></label>' : '<p class="hint">尚未备有破境丹，亦可凭实力一战。</p>') +
       '<button class="btn primary wide" data-act="start-tribulation">' + icon('sword', 17) + ' 渡劫突破</button>' +
       '</div>';
@@ -481,7 +481,7 @@
           '<div class="shop-main"><div class="task-title"><b>' + it.name + '</b><span class="owned">持有 ' + fmtInt(S.items[o.id] || 0) + '</span></div><small>' + it.desc + '</small></div>' +
           '<button class="buy-btn" data-act="buy" data-id="' + o.id + '"><span>' + icon('coin', 12) + fmt(o.price) + '</span><small>购买</small></button></div>';
       }).join('') + '</div>' +
-      '<div class="card exchange-card"><div><span class="eyebrow">灵石兑换</span><h3 class="serif">' + fmt(ex.stones) + ' 灵石 <span>→</span> ' + ex.yb + ' 元宝</h3><small>今日已兑换 ' + (S.daily.exchangeCount || 0) + ' / ' + ex.dailyLimit + ' 次</small></div><button class="btn primary sm" data-act="exchange">兑换</button></div>' +
+      '<div class="card exchange-card"><div><span class="eyebrow">灵石兑换</span><h3 class="serif">' + fmt(ex.stones) + ' 灵石 <span>→</span> ' + fmt(ex.yb) + ' 元宝</h3><small>今日已兑换 ' + (S.daily.exchangeCount || 0) + ' / ' + ex.dailyLimit + ' 次</small></div><button class="btn primary sm" data-act="exchange">兑换</button></div>' +
       '<p class="foot-note">元宝可用于寻宝；灵石、灵草与妖丹也可通过历练与洞府获得。</p>';
   }
 
@@ -490,12 +490,12 @@
     const pets = D.PETS.map(p => '<span>' + (D.RARITY[p.rarity] || {}).name + ' · ' + p.name + '</span>').join('');
     return '<div class="gacha-grid"><div class="gacha-col">' +
       '<div class="gacha-banner" style="background-image:url(\'assets/art/sword.svg\')"><div class="gb-shade"></div><div class="gb-body"><span class="tag">神兵阁</span><h2 class="serif">万兵听令</h2><p>十连必得地品以上 · 五十抽内必得仙品</p>' +
-      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-equip" data-n="1">寻宝一次 <small>' + D.GACHA.equip.cost + ' 元宝</small></button><button class="btn gold sm" data-act="draw-equip" data-n="10">十连 <small>' + D.GACHA.equip.cost10 + ' 元宝</small></button></div></div></div>' +
+      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-equip" data-n="1">寻宝一次 <small>' + fmt(D.GACHA.equip.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-equip" data-n="10">十连 <small>' + fmt(D.GACHA.equip.cost10) + ' 元宝</small></button></div></div></div>' +
       '<div class="card pity-card"><span class="pity-ic">' + icon('gift', 16) + '</span><div><b>仙品保底</b><small>再寻 ' + Math.max(1, D.GACHA.equip.pity - (S.gacha.equipPity || 0)) + ' 次必得仙品 · 当前累计 ' + (S.gacha.equipPity || 0) + '</small><div class="bar small gold"><i style="width:' + Math.min(100, (S.gacha.equipPity || 0) / D.GACHA.equip.pity * 100) + '%"></i></div></div></div>' +
       '<details class="rates card"><summary>神兵阁概率</summary><p>' + rar + '</p><small>装备品阶与属性随当前境界提升；十连最后一抽保底地品；仙品保底计数在抽到仙品后重置。</small></details>' +
       '</div><div class="gacha-col">' +
       '<div class="gacha-banner pet-banner" id="petBanner" style="background-image:url(\'assets/art/secret.svg\')"><div class="gb-shade"></div><div class="gb-body"><span class="tag">万灵园</span><h2 class="serif">与灵同行</h2><p>十连必得玄品以上 · 五十抽内必得天品以上</p>' +
-      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-pet" data-n="1">寻灵一次 <small>' + D.GACHA.pet.cost + ' 元宝</small></button><button class="btn gold sm" data-act="draw-pet" data-n="10">十连 <small>' + D.GACHA.pet.cost10 + ' 元宝</small></button></div></div></div>' +
+      '<div class="gb-actions"><button class="btn primary sm" data-act="draw-pet" data-n="1">寻灵一次 <small>' + fmt(D.GACHA.pet.cost) + ' 元宝</small></button><button class="btn gold sm" data-act="draw-pet" data-n="10">十连 <small>' + fmt(D.GACHA.pet.cost10) + ' 元宝</small></button></div></div></div>' +
       '<div class="card pity-card"><span class="pity-ic">' + icon('gift', 16) + '</span><div><b>天品保底</b><small>再寻 ' + Math.max(1, D.GACHA.pet.pity - (S.gacha.petPity || 0)) + ' 次必得天品以上 · 当前累计 ' + (S.gacha.petPity || 0) + '</small><div class="bar small gold"><i style="width:' + Math.min(100, (S.gacha.petPity || 0) / D.GACHA.pet.pity * 100) + '%"></i></div></div></div>' +
       '<details class="rates card"><summary>万灵园概率与灵宠</summary><p class="pet-rates">' + pets + '</p><small>重复灵宠会化为妖丹；每次寻灵也会累计保底计数，天品或仙品出现后重置。</small></details>' +
       '</div></div>' +
@@ -951,7 +951,7 @@
     exchange: function () {
       const res = E.exchange(S);
       if (!res.ok) return fail(res.reason);
-      sfx('success'); toast('灵石 -' + fmt(res.stones) + '，元宝 +' + res.yb); persist(); renderAll();
+      sfx('success'); toast('灵石 -' + fmt(res.stones) + '，元宝 +' + fmt(res.yb)); persist(); renderAll();
     },
     craft: function (el) {
       const res = E.craft(S, el.dataset.id);
@@ -1021,7 +1021,7 @@
 
   function readyReward(got) {
     const parts = [];
-    if (got.yb) parts.push(got.yb + ' 元宝');
+    if (got.yb) parts.push(fmt(got.yb) + ' 元宝');
     if (got.stones) parts.push(fmt(got.stones) + ' 灵石');
     Object.keys(got.items || {}).forEach(k => parts.push(D.ITEMS[k].name + '×' + got.items[k]));
     return parts.join('、') || '奖励已入袋';
