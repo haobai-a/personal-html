@@ -343,6 +343,10 @@ const W = 10;
     { id: 'boss', name: '斩妖除魔', desc: '击败 1 只首领', target: 1, reward: { yb: 25, herb: 3 }, icon: '魁' },
     { id: 'sweep', name: '剑扫群妖', desc: '扫荡已通关关卡 1 次', target: 1, reward: { yb: 15, herb: 2 }, icon: '扫' }
   ];
+  DAILY_TASKS.push(
+    { id: 'worldboss', name: '问剑魔尊', desc: '挑战世界首领 1 次', target: 1, reward: { yb: 30, core: 2 }, icon: '魔' },
+    { id: 'bounty', name: '悬赏令', desc: '完成妖王悬赏 1 次', target: 1, reward: { yb: 25, herb: 3 }, icon: '赏' }
+  );
 
   const ACHIEVEMENTS = [
     { id: 'realm1', name: '初窥仙门', desc: '突破至炼气境', metric: 'realm', target: 1, reward: { yb: 100 }, icon: '境' },
@@ -371,6 +375,72 @@ const W = 10;
     { id: 'region_dizun', name: '登临帝座', desc: '通关帝尊天宫', metric: 'regionClear', region: 'dizun', target: 30, reward: { yb: 1000, core: 50 }, icon: '宫' },
     { id: 'emperor', name: '帝尊临世', desc: '突破至仙帝境', metric: 'realm', target: 11, reward: { yb: 1000 }, icon: '帝' }
   ];
+  ACHIEVEMENTS.push(
+    { id: 'worldboss', name: '镇狱伏魔', desc: '击败一次世界首领', metric: 'worldboss', target: 1, reward: { yb: 300, core: 20 }, icon: '狱' },
+    { id: 'bounty', name: '赏金猎人', desc: '累计完成 10 个妖王悬赏', metric: 'bounty', target: 10, reward: { yb: 260, core: 12 }, icon: '赏' }
+  );
+
+  // 外观皮肤：三道免费初始外观 + 五套可用元宝解锁的灵装与战斗特效
+  const SKINS = [
+    {
+      id: 'green', name: '青衫客', title: '青衫负剑', rarity: 'fan', price: 0, starter: true, fx: 'moss',
+      desc: '初入仙途的模样，青衫落拓，剑意澄明。',
+      palette: { robe: '#1f5a4a', trim: '#d8c48a', inner: '#e8dcc0', sash: '#8e3d35', hair: '#161a20', skin: '#f2d5b6', aura: '#5fd3b8', aura2: '#1b7f73', blade: '#b8fff0', accent: '#ffd98a' }
+    },
+    {
+      id: 'crimson', name: '赤霄客', title: '赤衣如焰', rarity: 'ling', price: 0, starter: true, fx: 'crimson',
+      desc: '一身赤衣走过万水千山，心火不灭，道心自明。',
+      palette: { robe: '#7e2d26', trim: '#ffd58a', inner: '#f5e6c8', sash: '#d3933a', hair: '#1c1513', skin: '#f2d5b6', aura: '#ff7a4d', aura2: '#7e2418', blade: '#ffd0a0', accent: '#ffb37a' }
+    },
+    {
+      id: 'moon', name: '月白仙', title: '月华素衣', rarity: 'ling', price: 0, starter: true, fx: 'moon',
+      desc: '素衣如月，清辉满怀。不求锋芒毕露，只愿道心无尘。',
+      palette: { robe: '#c9d0df', trim: '#7f8eb5', inner: '#f6f7fb', sash: '#506b9f', hair: '#1a2030', skin: '#f4ddc7', aura: '#9fd4ff', aura2: '#4b6ea8', blade: '#eaf6ff', accent: '#c7d8ff' }
+    },
+    {
+      id: 'zixiao', name: '紫霄雷帝', title: '九天神雷', rarity: 'xuan', price: 80 * W, starter: false, fx: 'thunder',
+      desc: '紫电绕身，雷音随行。出手时便有九天神雷相和。',
+      palette: { robe: '#3b2668', trim: '#f1d58a', inner: '#e8d8ff', sash: '#9a6cff', hair: '#1b112e', skin: '#f2d5b6', aura: '#b388ff', aura2: '#5b32bb', blade: '#e2d4ff', accent: '#d9b3ff' }
+    },
+    {
+      id: 'yanhuang', name: '赤焰明王', title: '业火红莲', rarity: 'di', price: 150 * W, starter: false, fx: 'flame',
+      desc: '业火化莲，明王临世。一步一焰，灼尽世间邪祟。',
+      palette: { robe: '#a12b1e', trim: '#ffd27a', inner: '#ffe3b3', sash: '#ff9f43', hair: '#2a0f0a', skin: '#f3d2b0', aura: '#ff8a3d', aura2: '#8c2417', blade: '#fff0c9', accent: '#ffb35c' }
+    },
+    {
+      id: 'xinghe', name: '星河谪仙', title: '星河入梦', rarity: 'tian', price: 260 * W, starter: false, fx: 'star',
+      desc: '银河披肩，星斗随身。所过之处，夜色也为你让路。',
+      palette: { robe: '#253a66', trim: '#f3e5b0', inner: '#dfe9ff', sash: '#6fa8ff', hair: '#101a33', skin: '#f4ddc7', aura: '#7fc4ff', aura2: '#334b9d', blade: '#e9f8ff', accent: '#ffe9a8' }
+    },
+    {
+      id: 'xuanye', name: '玄夜无相', title: '夜隐无踪', rarity: 'tian', price: 420 * W, starter: false, fx: 'shadow',
+      desc: '玄夜藏锋，万象无相。敌人只见剑光，不见来处。',
+      palette: { robe: '#17171f', trim: '#b7a1ff', inner: '#2a2638', sash: '#7b5cff', hair: '#07070b', skin: '#e9d0bb', aura: '#6b4cff', aura2: '#251649', blade: '#d8cbff', accent: '#a98bff' }
+    },
+    {
+      id: 'jiuxiao', name: '九霄帝尊', title: '万古一帝', rarity: 'xian', price: 888 * W, starter: false, fx: 'imperial',
+      desc: '九霄金阙，万古独尊。身后星月同辉，脚下山河俯首。',
+      palette: { robe: '#3a2d1a', trim: '#ffe7a6', inner: '#fff4d6', sash: '#f2c14e', hair: '#101014', skin: '#f4ddc7', aura: '#ffdc7a', aura2: '#8a5a14', blade: '#fff6d6', accent: '#ffe7a6' }
+    }
+  ];
+  const SKIN = {}; SKINS.forEach(s => { SKIN[s.id] = s; });
+
+  // 新玩法副本配置
+  const MODES = {
+    worldboss: {
+      id: 'worldboss', name: '世界首领', title: '镇狱魔尊', glyph: '狱', el: '魔', trait: '世界首领',
+      reqRealm: 2, attempts: 3, roundLimit: 20, abilityPool: ['heavy', 'burn', 'shield', 'poison'],
+      desc: '每日三次问剑机会。伤害会累积，击破魔尊可获得丰厚元宝与妖丹。'
+    },
+    bounty: {
+      id: 'bounty', name: '妖王悬赏', title: '悬赏令', reqRealm: 1, daily: 3,
+      desc: '每日张贴三张悬赏令，追缉不同区域的妖王，完成可得元宝、灵石与妖丹。'
+    },
+    endless: {
+      id: 'endless', name: '无尽星渊', regionId: 'endless', reqRealm: 5,
+      desc: '星渊无边，层层皆敌。每战胜一层的妖灵，下一层的敌人就更强一分。'
+    }
+  };
 
   // 每日任务与成就的元宝奖励同样按世界规模放大
   [...DAILY_TASKS, ...ACHIEVEMENTS].forEach(item => {
@@ -384,6 +454,6 @@ const W = 10;
   DZ.Data = {
     LEVEL_CN, REALMS, REGIONS, ABILITIES, RARITIES, RARITY, SLOTS, SLOT, RARITY_PREFIX, AFFIXES,
     BUILDINGS, BUILDING, PETS, PET, PET_RARITY_WEIGHT, PET_DUP_CORE, ITEMS, RECIPES, SHOP_ITEMS,
-    EXCHANGE, SWEEP_DAILY, GACHA, DAILY_TASKS, ACHIEVEMENTS, SCALE: W
+    EXCHANGE, SWEEP_DAILY, GACHA, DAILY_TASKS, ACHIEVEMENTS, SKINS, SKIN, MODES, SCALE: W
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,11 +1,11 @@
 /* 帝尊世界 · 界面与交互 */
 (function () {
   'use strict';
-  const DZ = window.DZ, D = DZ.Data, E = DZ.Engine;
+  const DZ = window.DZ, D = DZ.Data, E = DZ.Engine, V = DZ.Visual || {};
   const App = DZ.App = DZ.App || {};
   const KEY = 'dizun_save_v1';
   let S = null;
-  const UI = { tab: 'home', seg: { path: 'daily', market: 'shop' }, layer: null, modal: null, intro: null, busy: false };
+  const UI = { tab: 'home', seg: { path: 'daily', market: 'shop' }, layer: null, modal: null, intro: null, introSkin: null, busy: false };
   let tickTimer = null, lastTickAt = Date.now(), audioCtx = null, lastSaveAt = 0;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -200,6 +200,7 @@
     const tags = [];
     if (reward.yb) tags.push('<span class="rw gold">' + icon('ingot', 12) + '+' + fmt(reward.yb) + ' 元宝</span>');
     if (reward.stonesFactor) tags.push('<span class="rw">' + icon('coin', 12) + '+' + fmt(E.rewardStones(s, reward.stonesFactor)) + ' 灵石</span>');
+    if (reward.stones) tags.push('<span class="rw">' + icon('coin', 12) + '+' + fmt(reward.stones) + ' 灵石</span>');
     ['herb', 'core', 'pill_heal', 'pill_xp', 'pill_break'].forEach(k => {
       if (reward[k]) tags.push('<span class="rw">' + esc(D.ITEMS[k].name) + ' ×' + reward[k] + '</span>');
     });
@@ -360,11 +361,15 @@
   }
 
   function viewAdventure() {
-    const unlocked = D.REGIONS.filter(r => E.regionUnlocked(S, r)).length;
+    const endlessId = (D.MODES && D.MODES.endless) ? D.MODES.endless.regionId : '';
+    const regions = D.REGIONS.filter(r => r.id !== endlessId);
+    const unlocked = regions.filter(r => E.regionUnlocked(S, r)).length;
+    const cnOrder = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
     return '<section class="page adventure">' +
       '<div class="page-head"><div><span class="eyebrow">历练</span><h1 class="serif">山河万里 <em>皆可磨剑</em></h1></div><span class="head-mark serif">历</span></div>' +
-      '<div class="adv-strip"><span>' + icon('adventure', 14) + ' 已开启 ' + unlocked + ' / ' + D.REGIONS.length + ' 处秘境</span><span>' + icon('clock', 14) + ' 离线灵气持续积累</span></div>' +
-      '<div class="region-list">' + D.REGIONS.map((r, i) => {
+      '<div class="adv-strip"><span>' + icon('adventure', 14) + ' 已开启 ' + unlocked + ' / ' + regions.length + ' 处秘境</span><span>' + icon('clock', 14) + ' 离线灵气持续积累</span></div>' +
+      modeHub() +
+      '<div class="region-list">' + regions.map((r, i) => {
         const locked = !E.regionUnlocked(S, r);
         const cleared = regionClearedCount(r.id);
         const total = r.stages === Infinity ? Infinity : r.stages;
@@ -373,7 +378,7 @@
         const info = locked ? null : E.stageInfo(r, nextStage);
         return '<button class="region-card ' + (locked ? 'locked' : '') + '" data-act="open-region" data-rid="' + r.id + '">' +
           '<div class="rc-art" style="background-image:url(\'' + r.art + '\')"></div><div class="rc-shade"></div>' +
-          '<div class="rc-top"><span class="tag">' + r.tag + '</span><span class="rc-order">其' + ['一', '二', '三', '四', '五', '六'][i] + '</span></div>' +
+          '<div class="rc-top"><span class="tag">' + r.tag + '</span><span class="rc-order">其' + (cnOrder[i] || (i + 1)) + '</span></div>' +
           (locked ?
             '<div class="rc-lock">' + icon('lock', 24) + '<b class="serif">' + r.name + '</b><span>突破至' + D.REALMS[r.reqRealm].name + '境开启</span></div>' :
             '<div class="rc-body"><div class="rc-title"><h2 class="serif">' + r.name + '</h2><span class="recommend">推荐 ' + r.recommend + '</span></div>' +
@@ -384,6 +389,37 @@
       }).join('') + '</div>' +
       '<p class="foot-note">点击秘境查看关卡与首领。通关里程碑可获元宝与稀有掉落。</p>' +
       '</section>';
+  }
+
+  function modeHub() {
+    if (!D.MODES) return '';
+    const wm = D.MODES.worldboss, bm = D.MODES.bounty, em = D.MODES.endless;
+    const wb = wm ? E.ensureWorldBoss(S) : null;
+    const wbLocked = !!(wm && S.realm < wm.reqRealm);
+    const wbDead = !!(wb && wb.hp <= 0);
+    const wbText = wbLocked ? ('需突破至' + D.REALMS[wm.reqRealm].name + '境') : (wbDead ? '今日已伏诛，明日再临' : ('气血 ' + pct(wb.hp / wb.maxHp) + '% · 余 ' + wb.attempts + ' 次问剑'));
+    const bt = bm ? E.ensureBounties(S) : null;
+    const btLocked = !!(bm && S.realm < bm.reqRealm);
+    const btDone = bt ? bt.list.filter(x => x.done).length : 0;
+    const btText = btLocked ? ('需突破至' + D.REALMS[bm.reqRealm].name + '境') : ('已完成 ' + btDone + ' / ' + (bt ? bt.list.length : bm.daily));
+    const er = em ? E.regionById(em.regionId) : null;
+    const erLocked = !!(er && !E.regionUnlocked(S, er));
+    const erCleared = er ? regionClearedCount(er.id) : 0;
+    const erFloor = erCleared + 1;
+    const erText = erLocked ? ('需突破至' + D.REALMS[er.reqRealm].name + '境') : (erCleared > 0 ? ('已探至第 ' + erCleared + ' 层 · 下一层 ' + erFloor) : '尚未深入 · 下一层 1');
+    return '<div class="mode-hub">' +
+      '<button class="mode-card worldboss-card ' + (wbLocked ? 'locked ' : '') + (wbDead ? 'cleared ' : '') + '" data-act="open-worldboss">' +
+      '<span class="mode-bg" style="background-image:url(\'assets/art/leichi.svg\')"></span><span class="mode-veil"></span>' +
+      '<span class="mode-kind">' + wm.name + '</span><span class="mode-mark serif">狱</span>' +
+      '<span class="mode-body"><b class="serif">' + wm.title + '</b><small>' + wbText + '</small></span><span class="mode-go">' + (wbLocked ? '未开启' : (wbDead ? '已伏诛' : '问剑')) + icon('arrow', 13) + '</span></button>' +
+      '<button class="mode-card bounty-card ' + (btLocked ? 'locked ' : '') + '" data-act="open-bounty">' +
+      '<span class="mode-kind">' + bm.name + '</span><span class="mode-mark serif">赏</span>' +
+      '<span class="mode-body"><b class="serif">今日悬赏令</b><small>' + btText + '</small></span><span class="mode-go">' + (btLocked ? '未开启' : '查看') + icon('arrow', 13) + '</span></button>' +
+      '<button class="mode-card endless-card ' + (erLocked ? 'locked ' : '') + '" data-act="open-endless">' +
+      '<span class="mode-bg" style="background-image:url(\'' + (er ? er.art : 'assets/art/endless.svg') + '\')"></span><span class="mode-veil"></span>' +
+      '<span class="mode-kind">' + em.name + '</span><span class="mode-mark serif">渊</span>' +
+      '<span class="mode-body"><b class="serif">无尽星渊</b><small>' + erText + '</small></span><span class="mode-go">' + (erLocked ? '未开启' : '深入') + icon('arrow', 13) + '</span></button>' +
+      '</div>';
   }
 
   function viewPath() {
@@ -401,12 +437,13 @@
       '<div class="daily-list">' + D.DAILY_TASKS.map(t => {
         const done = Math.min(t.target, S.daily.counts[t.id] || 0);
         const complete = done >= t.target, claimed = !!S.daily.claimed[t.id];
+        const act = claimed ? '' : (complete ? 'claim-daily' : 'daily-go');
         return '<div class="task-card card ' + (complete && !claimed ? 'claimable' : '') + '">' +
           '<span class="task-ic serif">' + t.icon + '</span>' +
           '<div class="task-main"><div class="task-title"><b>' + t.name + '</b><span>' + done + ' / ' + t.target + '</span></div><small>' + t.desc + '</small>' +
           '<div class="bar small"><i style="width:' + (done / t.target * 100) + '%"></i></div>' +
           '<div class="task-reward">' + rewardTags(S, t.reward) + '</div></div>' +
-          '<button class="btn sm ' + (complete && !claimed ? 'primary' : 'ghost dim') + '" data-act="claim-daily" data-id="' + t.id + '"' + ((!complete || claimed) ? ' disabled' : '') + '>' + (claimed ? '已领取' : (complete ? '领取' : '前往')) + '</button>' +
+          '<button class="btn sm ' + (complete && !claimed ? 'primary' : (claimed ? 'ghost dim' : 'ghost')) + '"' + (act ? ' data-act="' + act + '" data-id="' + t.id + '"' : ' disabled') + '>' + (claimed ? '已领取' : (complete ? '领取' : '前往')) + '</button>' +
           '</div>';
       }).join('') + '</div>' +
       '<p class="foot-note">完成每日修行，领取元宝与修行资粮。</p>';
@@ -416,7 +453,7 @@
     const total = D.ACHIEVEMENTS.length;
     const doneCount = D.ACHIEVEMENTS.filter(a => !!S.achievements[a.id] || E.achievementValue(S, a.metric, a) >= a.target).length;
     const claimable = D.ACHIEVEMENTS.filter(a => !S.achievements[a.id] && E.achievementValue(S, a.metric, a) >= a.target).length;
-    const labels = { realm: '境界', wins: '胜场', enhanceMax: '强化', crafts: '炼丹', petCount: '灵宠', gachas: '寻宝', tower: '古塔', secret: '秘境', endless: '星渊', stonePeak: '灵石', buildingMax: '洞府', regionClear: '区域' };
+    const labels = { realm: '境界', wins: '胜场', enhanceMax: '强化', crafts: '炼丹', petCount: '灵宠', gachas: '寻宝', tower: '古塔', secret: '秘境', endless: '星渊', stonePeak: '灵石', buildingMax: '洞府', regionClear: '区域', worldboss: '世界首领', bounty: '悬赏' };
     return '<div class="card ach-head"><div><span class="eyebrow">成就</span><h2 class="serif">已达成 ' + doneCount + ' / ' + total + '</h2></div>' +
       (claimable ? '<button class="btn sm primary" data-act="claim-all-ach">一键领取 ×' + claimable + '</button>' : '<span class="mini-tag">继续前行</span>') + '</div>' +
       '<div class="ach-list">' + D.ACHIEVEMENTS.map(a => {
@@ -460,16 +497,38 @@
       '<button class="setting-link danger" data-act="reset-game"><span class="set-ic">' + icon('close', 18) + '</span><div><b>重入轮回</b><small>清空当前存档并重新开始</small></div>' + icon('arrow', 16) + '</button>' +
       '</div>' +
       '</div>' +
-      '<div class="about"><span class="serif">帝尊世界</span><small>原创矢量水墨仙侠 · 离线放置 · v1.0.3</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
+      '<div class="about"><span class="serif">帝尊世界</span><small>原创矢量水墨仙侠 · 离线放置 · v1.1.0</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
   }
 
   function viewMarket() {
-    const segs = [['shop', '商铺'], ['gacha', '寻宝'], ['alchemy', '炼丹']];
+    const segs = [['shop', '商铺'], ['gacha', '寻宝'], ['alchemy', '炼丹'], ['skins', '外观']];
     return '<section class="page market">' +
       '<div class="page-head"><div><span class="eyebrow">坊市</span><h1 class="serif">云游四海 <em>各取所需</em></h1></div><span class="head-mark serif">市</span></div>' +
       '<div class="seg">' + segs.map(x => '<button class="' + (UI.seg.market === x[0] ? 'active' : '') + '" data-act="seg" data-key="market" data-val="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-      (UI.seg.market === 'shop' ? marketShop() : UI.seg.market === 'gacha' ? marketGacha() : marketAlchemy()) +
+      (UI.seg.market === 'shop' ? marketShop() : UI.seg.market === 'gacha' ? marketGacha() : UI.seg.market === 'skins' ? marketSkins() : marketAlchemy()) +
       '</section>';
+  }
+
+  function skinArt(id, cls) {
+    if (V && V.heroSVG) return V.heroSVG(id, { cls: cls || '' });
+    const meta = D.SKIN && D.SKIN[id];
+    return '<span class="seal small"><span class="seal-glyph serif">' + esc(meta ? meta.name.charAt(0) : '道') + '</span></span>';
+  }
+
+  function marketSkins() {
+    return '<div class="card wallet-card"><div><span class="eyebrow">灵装幻化</span><div class="wallet-row"><span class="res-pill"><i class="res-ic yb">' + icon('ingot', 13) + '</i><b>' + fmtInt(S.yuanbao) + '</b></span></div></div><span class="mini-tag">首套自选 · 其余可购</span></div>' +
+      '<div class="skin-grid">' + D.SKINS.map(sk => {
+        const owned = E.ownsSkin(S, sk.id), worn = S.skin === sk.id;
+        const r = D.RARITY[sk.rarity] || { name: '', color: '#e9c27c' };
+        return '<div class="skin-card card ' + (worn ? 'worn ' : '') + (sk.starter ? 'starter ' : '') + '">' +
+          '<div class="skin-art" style="--skin-aura:' + (sk.palette && sk.palette.aura || '#5fd3b8') + '">' + skinArt(sk.id) +
+          '<span class="skin-rarity" style="color:' + r.color + '">' + r.name + '</span>' + (sk.starter ? '<span class="skin-free">初始</span>' : '') + '</div>' +
+          '<div class="skin-info"><div class="skin-name"><b class="serif">' + sk.name + '</b><small>' + sk.title + '</small></div>' +
+          '<p>' + sk.desc + '</p>' +
+          '<button class="btn sm ' + (worn ? 'ghost dim' : (owned ? 'primary' : 'gold')) + ' wide" data-act="' + (owned ? 'equip-skin' : 'buy-skin') + '" data-id="' + sk.id + '"' + (worn ? ' disabled' : '') + '>' +
+          (worn ? '穿戴中' : (owned ? '穿戴' : ('购买 · ' + fmt(sk.price) + ' 元宝'))) + '</button></div></div>';
+      }).join('') + '</div>' +
+      '<p class="foot-note">初入仙途可自选一套初始道装；其余外观可在坊市购买。穿戴后战斗模型与灵光特效同步变化。</p>';
   }
 
   function marketShop() {
@@ -530,6 +589,8 @@
     if (l.type === 'bag') root.innerHTML = bagLayer(l);
     else if (l.type === 'region') root.innerHTML = regionLayer(l);
     else if (l.type === 'codex') root.innerHTML = codexLayer(l);
+    else if (l.type === 'worldboss') root.innerHTML = worldbossLayer(l);
+    else if (l.type === 'bounty') root.innerHTML = bountyLayer(l);
     const ns = $('#layerScroll'); if (ns) ns.scrollTop = top;
   }
   function layerTop(title, extra) {
@@ -631,6 +692,74 @@
   function elementKey(el) {
     const map = { '金': 'gold', '木': 'wood', '水': 'water', '火': 'fire', '土': 'earth', '风': 'wind', '雷': 'thunder', '幻': 'illusion', '星': 'star', '虚': 'void', '梦': 'dream', '幽': 'ghost', '阴': 'yin', '毒': 'poison', '五行': 'five' };
     return map[el] || 'ghost';
+  }
+
+  function modelArt(e, cls) {
+    if (V && V.monsterSVG) return V.monsterSVG(e, { cls: cls || '' });
+    return '<span class="seal small"><span class="seal-glyph serif">' + esc((e && (e.glyph || '妖')) || '妖') + '</span></span>';
+  }
+
+  function worldbossLayer(l) {
+    const meta = D.MODES && D.MODES.worldboss;
+    if (!meta) return layerTop('世界首领');
+    const wb = E.ensureWorldBoss(S);
+    const enemy = E.makeWorldBossEnemy(S);
+    const locked = S.realm < meta.reqRealm, killed = wb.hp <= 0;
+    const hpPct = wb.maxHp ? Math.max(0, Math.min(100, wb.hp / wb.maxHp * 100)) : 0;
+    const yb = Math.round((80 + S.realm * 30) * D.SCALE);
+    const core = 4 + Math.floor(S.realm * 1.5);
+    let btn = '', note = '';
+    if (locked) {
+      btn = '<button class="btn ghost wide" disabled>' + icon('lock', 16) + ' 需突破至' + D.REALMS[meta.reqRealm].name + '境</button>';
+      note = '突破至「' + D.REALMS[meta.reqRealm].name + '」境后开启世界首领挑战。';
+    } else if (killed) {
+      btn = '<button class="btn ghost wide" disabled>' + icon('check', 16) + ' 今日魔尊已伏诛</button>';
+      note = '魔尊将于明日零点再度降临。';
+    } else if (wb.attempts <= 0) {
+      btn = '<button class="btn ghost wide" disabled>今日问剑次数已尽</button>';
+      note = '每日 ' + meta.attempts + ' 次问剑机会已用完，明日零点刷新。';
+    } else {
+      btn = '<button class="btn primary wide" data-act="wb-fight">' + icon('sword', 16) + ' 问剑魔尊（余 ' + wb.attempts + ' 次）</button>';
+      note = '每次最多 ' + meta.roundLimit + ' 回合，伤害会累积至魔尊气血归零。';
+    }
+    return '<div class="screen-layer">' + layerTop('世界首领 · ' + meta.title, '<span class="mini-tag">每日 ' + meta.attempts + ' 次</span>') +
+      '<div class="layer-scroll" id="layerScroll">' +
+      '<div class="boss-arena" style="background-image:url(\'assets/art/leichi.svg\')"><div class="boss-arena-veil"></div>' +
+      '<div class="boss-arena-top"><span class="tag">' + meta.name + '</span><span class="boss-arena-hp">气血 ' + fmt(wb.hp) + ' / ' + fmt(wb.maxHp) + '</span></div>' +
+      '<div class="boss-model-wrap">' + (enemy ? modelArt(enemy, 'boss-model-svg') : '') + '</div>' +
+      '<div class="boss-arena-info"><h2 class="serif">' + meta.title + '</h2><p>镇守万古狱门的魔尊，每日问剑三次，伤害可累积。</p></div></div>' +
+      '<div class="card boss-hp-card"><div class="boss-hp-top"><span>' + icon('shield', 14) + ' 魔尊气血</span><b>' + fmt(wb.hp) + ' / ' + fmt(wb.maxHp) + '</b></div><div class="bar hp"><i style="width:' + hpPct.toFixed(1) + '%"></i></div>' +
+      '<div class="gain-grid"><div><span>今日伤害</span><b>' + fmt(wb.damage) + '</b></div><div><span>剩余问剑</span><b>' + fmt(wb.attempts) + ' / ' + meta.attempts + '</b></div></div></div>' +
+      '<div class="card boss-info-card"><div class="boss-reward-line"><span>首次击破</span><b>' + icon('ingot', 13) + ' ' + fmt(yb) + ' 元宝 · ' + itemIcon('core', 'tiny') + ' ' + core + ' 妖丹</b></div>' +
+      '<p class="hint">' + note + '</p>' + btn + '</div>' +
+      '<p class="foot-note">每次挑战都会消耗一次问剑机会；即使未击破，造成的伤害仍会换来修为与灵石奖励。</p>' +
+      '</div></div>';
+  }
+
+  function bountyLayer(l) {
+    const meta = D.MODES && D.MODES.bounty;
+    if (!meta) return layerTop('妖王悬赏');
+    const locked = S.realm < meta.reqRealm;
+    if (locked) {
+      return '<div class="screen-layer">' + layerTop('妖王悬赏') +
+        '<div class="layer-scroll" id="layerScroll"><div class="card locked-card">' + icon('lock', 28) + '<b class="serif">妖王悬赏尚未开启</b><p>突破至「' + D.REALMS[meta.reqRealm].name + '」境后，方可揭榜追缉妖王。</p></div></div></div>';
+    }
+    const board = E.ensureBounties(S);
+    const done = board.list.filter(x => x.done).length;
+    return '<div class="screen-layer">' + layerTop('妖王悬赏', '<span class="mini-tag">已完成 ' + done + ' / ' + board.list.length + '</span>') +
+      '<div class="layer-scroll" id="layerScroll">' +
+      '<div class="card bounty-intro"><div><span class="eyebrow">悬赏榜</span><h2 class="serif">今日妖王令</h2></div><p>每日张贴三张悬赏令，追缉不同区域的妖王，完成可得元宝、灵石、妖丹与灵草。</p></div>' +
+      '<div class="bounty-list">' + board.list.map((entry, i) => {
+        const enemy = E.makeBountyEnemy(S, i), rw = entry.reward || {};
+        return '<div class="bounty-card card ' + (entry.done ? 'done ' : '') + '">' +
+          '<div class="bounty-art">' + (enemy ? modelArt(enemy, 'bounty-model-svg') : '') + '<span class="bounty-state">' + (entry.done ? '已缉拿' : '追缉中') + '</span></div>' +
+          '<div class="bounty-main"><span class="bounty-region">' + esc(entry.regionName) + ' · ' + esc(entry.el) + ' · ' + esc(entry.trait) + '</span><h3 class="serif">' + esc(entry.title) + '</h3>' +
+          '<div class="bounty-rewards">' + rewardTags(S, { stones: rw.stones, yb: rw.yb, core: rw.core, herb: rw.herb }) + '</div>' +
+          '<small class="bounty-desc">气血与攻击已按悬赏难度强化。' + (entry.attempts ? ' 已追缉 ' + entry.attempts + ' 次。' : '') + '</small>' +
+          '<button class="btn sm ' + (entry.done ? 'ghost dim' : 'primary') + ' wide" data-act="bounty-fight" data-idx="' + i + '"' + (entry.done ? ' disabled' : '') + '>' + (entry.done ? '悬赏令已完成' : '追缉妖王') + '</button></div></div>';
+      }).join('') + '</div>' +
+      '<p class="foot-note">妖王令每日零点刷新；失败或超时不消耗悬赏令，可调整装备与灵宠后再战。</p>' +
+      '</div></div>';
   }
 
   function codexLayer(l) {
@@ -813,10 +942,17 @@
     const el = $('#intro');
     el.classList.remove('hidden');
     if (mode === 'new') {
+      const starters = (D.SKINS || []).filter(sk => sk.starter);
+      if (!UI.introSkin || !D.SKIN[UI.introSkin] || !D.SKIN[UI.introSkin].starter) UI.introSkin = starters.length ? starters[0].id : null;
+      const skinsHtml = starters.map(sk => '<button type="button" class="intro-skin ' + (UI.introSkin === sk.id ? 'active' : '') + '" data-act="intro-skin" data-id="' + sk.id + '">' +
+        '<span class="intro-skin-art">' + skinArt(sk.id) + '</span><span class="intro-skin-name">' + sk.name + '</span></button>').join('');
       el.innerHTML = '<div class="intro-bg"></div><div class="intro-veil"></div><div class="intro-content">' +
         '<div class="intro-top"><span class="intro-badge serif">DIZUN WORLD</span><span class="intro-year">万古 · 仙途</span></div>' +
         '<div class="intro-main"><span class="intro-kicker">原 创 仙 侠 放 置 修 行</span><h1 class="intro-title serif">帝尊世界</h1><p class="intro-sub">一念破苍穹 · 万古证帝尊</p></div>' +
-        '<div class="intro-form"><label class="intro-label" for="introName">为自己取一个道号</label><input id="introName" class="text-input intro-input" maxlength="12" placeholder="无名散修" autocomplete="off"><button class="btn primary wide intro-btn" data-act="start-game">踏入仙途 ' + icon('arrow', 17) + '</button><p class="intro-note">离线亦可修行 · 无需联网 · 所有插画与文字均为原创</p></div>' +
+        '<div class="intro-form">' +
+        '<div class="intro-skin-head"><label class="intro-label">择一身初始道装</label><small>后续可在坊市更换</small></div>' +
+        '<div class="intro-skins">' + skinsHtml + '</div>' +
+        '<label class="intro-label" for="introName">为自己取一个道号</label><input id="introName" class="text-input intro-input" maxlength="12" placeholder="无名散修" autocomplete="off"><button class="btn primary wide intro-btn" data-act="start-game">踏入仙途 ' + icon('arrow', 17) + '</button><p class="intro-note">离线亦可修行 · 无需联网 · 所有插画与文字均为原创</p></div>' +
         '</div>';
     } else {
       el.innerHTML = '<div class="intro-bg"></div><div class="intro-veil"></div><div class="intro-content">' +
@@ -837,7 +973,9 @@
     'start-game': function () {
       const inp = $('#introName');
       const name = (inp && inp.value || '').trim();
-      S = E.newState(name);
+      const firstStarter = (D.SKINS || []).find(sk => sk.starter);
+      const skin = (UI.introSkin && D.SKIN[UI.introSkin] && D.SKIN[UI.introSkin].starter) ? UI.introSkin : (firstStarter ? firstStarter.id : 'green');
+      S = E.newState(name, skin);
       persist();
       closeIntro();
       renderChrome();
@@ -850,9 +988,69 @@
       UI.modal = { type: 'guide' }; renderModal();
     },
     'close-intro': function () { closeIntro(); renderAll(); },
+    'intro-skin': function (el) {
+      const id = el.dataset.id;
+      if (!D.SKIN[id] || !D.SKIN[id].starter) return;
+      UI.introSkin = id;
+      const inp = $('#introName'), typed = inp ? inp.value : '';
+      const elIntro = $('#intro');
+      const oldContent = elIntro ? elIntro.querySelector('.intro-content') : null;
+      const oldScroll = oldContent ? oldContent.scrollTop : 0;
+      showIntro('new');
+      const newInp = $('#introName'); if (newInp) newInp.value = typed;
+      const content = $('.intro-content'); if (content) content.scrollTop = oldScroll;
+      sfx('click'); haptic(4);
+    },
     settings: function () { UI.seg.path = 'settings'; UI.tab = 'path'; renderAll(); $('#view').scrollTop = 0; },
     'go-cultivate': function () { switchTab('cultivate'); },
     'go-adventure': function () { switchTab('adventure'); },
+    'open-worldboss': function () {
+      const meta = D.MODES && D.MODES.worldboss; if (!meta) return;
+      if (S.realm < meta.reqRealm) return fail('需突破至「' + D.REALMS[meta.reqRealm].name + '」境方可问剑世界首领');
+      openLayer({ type: 'worldboss' });
+    },
+    'open-bounty': function () {
+      const meta = D.MODES && D.MODES.bounty; if (!meta) return;
+      if (S.realm < meta.reqRealm) return fail('需突破至「' + D.REALMS[meta.reqRealm].name + '」境方可揭榜悬赏');
+      openLayer({ type: 'bounty' });
+    },
+    'open-endless': function () {
+      const r = E.regionById('endless'); if (!r) return;
+      if (!E.regionUnlocked(S, r)) return fail('需突破至「' + D.REALMS[r.reqRealm].name + '」境方可踏入无尽星渊');
+      const cleared = regionClearedCount(r.id);
+      openLayer({ type: 'region', rid: r.id, sel: cleared + 1 });
+    },
+    'wb-fight': function () {
+      if (DZ.BattleUI && DZ.BattleUI.isOpen()) return;
+      const wb = E.ensureWorldBoss(S), meta = D.MODES && D.MODES.worldboss;
+      if (!wb || !meta) return;
+      if (S.realm < meta.reqRealm) return fail('境界不足，无法问剑世界首领');
+      if (wb.hp <= 0) return fail('今日魔尊已伏诛，明日再来');
+      if (wb.attempts <= 0) return fail('今日问剑次数已尽，明日再来');
+      DZ.BattleUI.open({ mode: 'worldboss', usePill: false, autoRepeat: false });
+    },
+    'bounty-fight': function (el) {
+      if (DZ.BattleUI && DZ.BattleUI.isOpen()) return;
+      const idx = Number(el.dataset.idx) || 0;
+      const entry = E.bountyById(S, idx);
+      if (!entry) return fail('悬赏令已失效');
+      if (entry.done) return fail('此悬赏令已完成');
+      DZ.BattleUI.open({ mode: 'bounty', bountyIndex: idx, usePill: false, autoRepeat: false });
+    },
+    'buy-skin': function (el) {
+      const res = E.buySkin(S, el.dataset.id);
+      if (!res.ok) return fail(res.reason);
+      sfx('success'); haptic(12);
+      toast('已解锁并穿戴「' + res.skin.name + '」');
+      persist(); renderAll();
+    },
+    'equip-skin': function (el) {
+      const res = E.equipSkin(S, el.dataset.id);
+      if (!res.ok) return fail(res.reason);
+      sfx('click'); haptic(6);
+      toast('已穿戴「' + res.skin.name + '」');
+      persist(); renderAll();
+    },
     'open-bag': function (el) { openLayer({ type: 'bag', tab: el.dataset.tab || 'equip' }); },
     'close-layer': function () { closeLayer(); },
     'layer-tab': function (el) { if (UI.layer) { UI.layer.tab = el.dataset.tab; renderLayer(); } },
@@ -940,6 +1138,16 @@
       if (!res.count) return fail('没有可回收的凡品或灵品装备');
       sfx('click'); toast('回收 ' + res.count + ' 件装备，获得 ' + fmt(res.price) + ' 灵石'); persist(); renderAll();
     },
+    'daily-go': function (el) {
+      const id = el.dataset.id;
+      if (id === 'insight') return switchTab('cultivate');
+      if (id === 'enhance') return openLayer({ type: 'bag', tab: 'equip' });
+      if (id === 'alchemy') { UI.seg.market = 'alchemy'; return switchTab('market'); }
+      if (id === 'gacha') { UI.seg.market = 'gacha'; return switchTab('market'); }
+      if (id === 'worldboss') return openLayer({ type: 'worldboss' });
+      if (id === 'bounty') return openLayer({ type: 'bounty' });
+      return switchTab('adventure');
+    },
     'claim-daily': function (el) {
       const res = E.claimDaily(S, el.dataset.id);
       if (!res.ok) return fail(res.reason);
@@ -977,7 +1185,7 @@
     'reset-game': function () {
       openConfirm('重入轮回', '这会清空当前全部进度、道号与收藏，且无法恢复。确定要重新开始吗？', function () {
         try { localStorage.removeItem(KEY); } catch (e) { }
-        S = null; UI.layer = null; UI.modal = null;
+        S = null; UI.layer = null; UI.modal = null; UI.introSkin = null;
         renderLayer(); renderChrome(); closeIntro();
         UI.tab = 'home'; UI.seg.path = 'daily'; UI.seg.market = 'shop';
         renderAll();
@@ -1121,6 +1329,7 @@
     renderTabs(); renderView(true);
   }
   App.switchTab = switchTab;
+  App.openLayer = openLayer;
   App.syncRegionLayer = function (rid) {
     if (!S || !UI.layer || UI.layer.type !== 'region' || UI.layer.rid !== rid) return;
     const r = E.regionById(rid); if (!r) return;

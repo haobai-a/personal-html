@@ -69,19 +69,19 @@
   /* ------------------------------------------------------------------ state */
   function dailyDefaults(now) {
     return {
-      date: E.dateKey(now), counts: { battle: 0, insight: 0, enhance: 0, alchemy: 0, gacha: 0, boss: 0, sweep: 0 },
+      date: E.dateKey(now), counts: { battle: 0, insight: 0, enhance: 0, alchemy: 0, gacha: 0, boss: 0, sweep: 0, worldboss: 0, bounty: 0 },
       claimed: {}, exchangeCount: 0
     };
   }
   function emptyStats() {
     return {
       wins: 0, battles: 0, bosses: 0, crafts: 0, gachas: 0, realmBreakthroughs: 0,
-      enhanceMax: 0, stonePeak: 0, towerClear: 0, secretClear: 0, endlessMax: 0
+      enhanceMax: 0, stonePeak: 0, towerClear: 0, secretClear: 0, endlessMax: 0, worldboss: 0, bounty: 0
     };
   }
   E.emptyStats = emptyStats;
 
-  E.newState = function (name) {
+  E.newState = function (name, skinId) {
     const now = Date.now();
     const s = {
       version: SAVE_VERSION, name: (name || '无名散修').trim().slice(0, 12) || '无名散修',
@@ -93,6 +93,9 @@
       pets: [], activePet: null,
       buildings: { array: 0, forge: 0, vein: 0, garden: 0 },
       adventure: {}, firstClear: {},
+      skins: (D.SKINS || []).filter(x => x.starter).map(x => x.id),
+      skin: (D.SKIN && D.SKIN[skinId] && D.SKIN[skinId].starter) ? skinId : ((D.SKINS || []).find(x => x.starter) || { id: 'green' }).id,
+      worldboss: null, bounty: null,
       stats: emptyStats(),
       daily: dailyDefaults(now),
       achievements: {},
@@ -113,7 +116,7 @@
     const rawStones = s.stones, rawYuanbao = s.yuanbao;
     const d = E.newState(s.name || '无名散修');
     ['version', 'name', 'createdAt', 'lastTick', 'realm', 'level', 'xp', 'stones', 'yuanbao', 'bag', 'pets', 'activePet',
-      'buildings', 'adventure', 'firstClear', 'stats', 'daily', 'achievements', 'gacha', 'cooldowns', 'settings', 'flags', 'equipped', 'items']
+      'buildings', 'adventure', 'firstClear', 'stats', 'daily', 'achievements', 'gacha', 'cooldowns', 'settings', 'flags', 'equipped', 'items', 'skins', 'skin', 'worldboss', 'bounty']
       .forEach(k => { if (s[k] === undefined || s[k] === null) s[k] = d[k]; });
     s.realm = clamp(parseInt(s.realm, 10) || 0, 0, D.REALMS.length - 1);
     s.level = clamp(parseInt(s.level, 10) || 1, 1, 9);
@@ -135,6 +138,7 @@
     });
     if (!s.daily || typeof s.daily !== 'object') s.daily = dailyDefaults(Date.now());
     if (!s.daily.counts) s.daily.counts = dailyDefaults(Date.now()).counts;
+    Object.keys(dailyDefaults(Date.now()).counts).forEach(k => { if (s.daily.counts[k] === undefined) s.daily.counts[k] = 0; });
     if (!s.daily.claimed) s.daily.claimed = {};
     if (s.daily.exchangeCount === undefined) s.daily.exchangeCount = 0;
     if (!s.gacha) s.gacha = { equipPity: 0, petPity: 0 };
@@ -142,6 +146,14 @@
     if (!s.settings) s.settings = { sound: true, haptics: true, auto: true };
     if (!s.flags) s.flags = {};
     if (s.activePet && !s.pets.some(p => p.id === s.activePet)) s.activePet = null;
+    // 皮肤：初始外观永远保留，已拥有外观去重并校正当前穿戴
+    const starterSkins = (D.SKINS || []).filter(x => x.starter).map(x => x.id);
+    if (!Array.isArray(s.skins)) s.skins = [];
+    s.skins = s.skins.filter((id, i, arr) => D.SKIN[id] && arr.indexOf(id) === i);
+    starterSkins.forEach(id => { if (s.skins.indexOf(id) < 0) s.skins.push(id); });
+    if (!D.SKIN[s.skin] || s.skins.indexOf(s.skin) < 0) s.skin = starterSkins[0] || 'green';
+    if (!s.worldboss || typeof s.worldboss !== 'object') s.worldboss = null;
+    if (!s.bounty || typeof s.bounty !== 'object') s.bounty = null;
     // v1 存档迁移到 v2：货币按世界倍数补齐，修为进度按旧/新门槛等比例换算
     if (rawVersion < SAVE_VERSION) {
       s.stones = Math.max(0, Number(rawStones) || 0) * W;
@@ -167,7 +179,202 @@
       const d = dailyDefaults(now || Date.now());
       s.daily = d;
     }
+    if (!s.daily.counts) s.daily.counts = dailyDefaults(now || Date.now()).counts;
+    Object.keys(dailyDefaults(now || Date.now()).counts).forEach(k => { if (s.daily.counts[k] === undefined) s.daily.counts[k] = 0; });
     return s.daily;
+  };
+
+  /* ------------------------------------------------------------------ skins */
+  E.skinOf = function (s) {
+    const meta = s && D.SKIN && D.SKIN[s.skin];
+    return meta || (D.SKINS && D.SKINS[0]) || null;
+  };
+  E.ownsSkin = function (s, id) {
+    return !!(s && D.SKIN && D.SKIN[id] && Array.isArray(s.skins) && s.skins.indexOf(id) >= 0);
+  };
+  E.buySkin = function (s, id) {
+    const meta = D.SKIN && D.SKIN[id];
+    if (!meta) return { ok: false, reason: '外观不存在' };
+    if (E.ownsSkin(s, id)) return { ok: false, reason: '已拥有此套外观' };
+    const price = Math.max(0, Number(meta.price) || 0);
+    if (price > 0 && s.yuanbao < price) return { ok: false, reason: '元宝不足，需要 ' + Math.ceil(price) + ' 元宝' };
+    if (price > 0) s.yuanbao -= price;
+    if (!Array.isArray(s.skins)) s.skins = [];
+    s.skins.push(id);
+    s.skin = id;
+    return { ok: true, skin: meta, price: price };
+  };
+  E.equipSkin = function (s, id) {
+    const meta = D.SKIN && D.SKIN[id];
+    if (!meta) return { ok: false, reason: '外观不存在' };
+    if (!E.ownsSkin(s, id)) return { ok: false, reason: '尚未拥有此套外观' };
+    s.skin = id;
+    return { ok: true, skin: meta };
+  };
+
+  /* ------------------------------------------------------------------ world boss */
+  E.ensureWorldBoss = function (s) {
+    const meta = D.MODES && D.MODES.worldboss;
+    if (!meta) return null;
+    const key = E.dateKey();
+    if (!s.worldboss || s.worldboss.date !== key) {
+      const stats = E.computeStats(s);
+      const hp = Math.max(1200, Math.round(stats.cp * 2.4 + stats.hp * 1.2));
+      s.worldboss = {
+        date: key, hp: hp, maxHp: hp,
+        atk: Math.max(40, Math.round(stats.hp * 0.055 + stats.atk * 0.10 + 12 * W)),
+        def: Math.max(10, Math.round(stats.def * 0.75 + stats.atk * 0.08)),
+        attempts: meta.attempts, damage: 0, killed: false, killDate: ''
+      };
+    }
+    s.worldboss.attempts = Math.max(0, Math.floor(Number(s.worldboss.attempts) || 0));
+    s.worldboss.damage = Math.max(0, Number(s.worldboss.damage) || 0);
+    s.worldboss.hp = Math.max(0, Math.min(Number(s.worldboss.maxHp) || 0, Number(s.worldboss.hp) || 0));
+    return s.worldboss;
+  };
+  E.worldBossSlainToday = function (s) {
+    const wb = E.ensureWorldBoss(s);
+    return !!(wb && wb.hp <= 0);
+  };
+  E.makeWorldBossEnemy = function (s) {
+    const meta = D.MODES.worldboss, wb = E.ensureWorldBoss(s);
+    if (!meta || !wb) return null;
+    const abilities = (meta.abilityPool || ['heavy', 'burn', 'shield']).map(makeAbility);
+    return {
+      name: meta.title, glyph: meta.glyph, el: meta.el, trait: meta.trait,
+      regionId: 'worldboss', regionName: '世界首领 · ' + meta.title, stage: 0,
+      isBoss: true, isElite: false, isFinal: true, worldboss: true,
+      hp: wb.hp, maxHp: wb.maxHp, atk: wb.atk, def: wb.def, shield: 0, enraged: false,
+      abilities: abilities, metric: 0
+    };
+  };
+  E.settleWorldBoss = function (s, b) {
+    if (!b || b.mode !== 'worldboss') return null;
+    const wb = E.ensureWorldBoss(s);
+    if (!wb) return null;
+    const start = Math.max(0, Number(b.startEnemyHp) || 0);
+    const left = Math.max(0, Math.min(start, b.enemy.hp));
+    const dealt = Math.max(0, start - left);
+    const sameDay = b.bossDate === wb.date;
+    if (sameDay) {
+      const wasSlain = wb.hp <= 0;
+      wb.hp = left;
+      wb.damage += dealt;
+      wb.attempts = Math.max(0, wb.attempts - 1);
+      if (left <= 0) {
+        wb.hp = 0; wb.killed = true;
+        if (!wasSlain) wb.killDate = wb.date;
+      }
+    }
+    const xpGain = Math.max(1, Math.round(dealt * 0.3 * (1 + 0.06 * s.realm)));
+    const stones = Math.max(1, Math.round(dealt * 0.6 * (1 + 0.08 * s.realm)));
+    const gotXp = E.grantXp(s, xpGain);
+    s.stones += stones;
+    const reward = {
+      xp: gotXp.xp, stones: stones, herb: 0, core: 0, items: [], yb: 0, levels: gotXp.levels,
+      damage: dealt, worldboss: true, worldbossKilled: left <= 0, attemptsLeft: wb.attempts,
+      kills: 0
+    };
+    s.stats.battles = (s.stats.battles || 0) + 1;
+    s.daily.counts.battle = (s.daily.counts.battle || 0) + 1;
+    s.daily.counts.worldboss = (s.daily.counts.worldboss || 0) + 1;
+    if (left <= 0 && sameDay) {
+      const before = Number(b.startEnemyHp) || 0;
+      const wasSlain = b.bossWasSlain === true;
+      if (!wasSlain) {
+        const yb = Math.round((80 + s.realm * 30) * W);
+        const core = 4 + Math.floor(s.realm * 1.5);
+        s.yuanbao += yb;
+        s.items.core = (s.items.core || 0) + core;
+        s.stats.worldboss = (s.stats.worldboss || 0) + 1;
+        s.stats.wins = (s.stats.wins || 0) + 1;
+        s.stats.bosses = (s.stats.bosses || 0) + 1;
+        s.daily.counts.boss = (s.daily.counts.boss || 0) + 1;
+        reward.yb += yb; reward.core += core; reward.kills = 1;
+      }
+    }
+    E.trackPeak(s);
+    return reward;
+  };
+
+  /* ------------------------------------------------------------------ daily bounties */
+  E.ensureBounties = function (s) {
+    const meta = D.MODES && D.MODES.bounty;
+    if (!meta) return null;
+    const key = E.dateKey();
+    if (!s.bounty || s.bounty.date !== key || !Array.isArray(s.bounty.list) || s.bounty.list.length !== meta.daily) {
+      const pool = D.REGIONS.filter(r => r.stages !== Infinity && E.regionUnlocked(s, r));
+      const regions = pool.length ? pool : [D.REGIONS[0]];
+      const list = [];
+      const used = [];
+      for (let i = 0; i < meta.daily; i++) {
+        let region = regions[(i + Math.floor(rnd() * regions.length)) % regions.length];
+        let guard = 0;
+        while (used.some(u => u.rid === region.id && u.bi === (i % 3)) && guard++ < 8) {
+          region = regions[Math.floor(rnd() * regions.length)];
+        }
+        const bi = i % 3;
+        used.push({ rid: region.id, bi: bi });
+        const base = region.bosses[bi] || region.bosses[0];
+        const hpMul = 1.10 + 0.12 * i;
+        const atkMul = 0.88 + 0.04 * i;
+        list.push({
+          id: 'bounty' + i, index: i, regionId: region.id, bossIndex: bi,
+          name: base.n, glyph: base.g, el: base.el, trait: base.tr,
+          title: ['追缉', '擒拿', '诛灭'][i] + ' · ' + base.n,
+          regionName: region.name,
+          hpMul: hpMul, atkMul: atkMul, done: false, attempts: 0,
+          reward: {
+            stones: Math.round((100 + s.realm * 45) * W * (1 + 0.25 * i)),
+            yb: Math.round((18 + s.realm * 9) * W),
+            core: 2 + Math.floor(s.realm / 2) + i,
+            herb: 1 + i
+          }
+        });
+      }
+      s.bounty = { date: key, list: list };
+    }
+    return s.bounty;
+  };
+  E.bountyById = function (s, idx) {
+    const b = E.ensureBounties(s);
+    return b && b.list[idx] ? b.list[idx] : null;
+  };
+  E.makeBountyEnemy = function (s, idx) {
+    const entry = E.bountyById(s, idx);
+    if (!entry) return null;
+    const region = E.regionById(entry.regionId) || D.REGIONS[0];
+    const e = E.makeStageEnemy(entry.regionId, (entry.bossIndex + 1) * 10);
+    e.name = '悬赏 · ' + entry.name;
+    e.trait = entry.trait + ' · 悬赏';
+    e.regionName = region.name + ' · 悬赏令';
+    e.hp = Math.round(e.hp * entry.hpMul);
+    e.maxHp = e.hp;
+    e.atk = Math.round(e.atk * entry.atkMul);
+    e.bountyIndex = idx;
+    e.bounty = true;
+    return e;
+  };
+  E.grantBountyWin = function (s, b) {
+    if (!b || b.mode !== 'bounty' || b.over !== 'win') return null;
+    const entry = E.bountyById(s, b.bountyIndex);
+    if (!entry) return null;
+    if (entry.done) return { xp: 0, stones: 0, herb: 0, core: 0, items: [], yb: 0, levels: 0, bountyDone: true, duplicate: true };
+    entry.done = true;
+    entry.attempts = (entry.attempts || 0) + 1;
+    const rw = entry.reward || {};
+    const gotXp = E.grantXp(s, Math.round((40 + s.realm * 30) * W));
+    const stones = Math.round(rw.stones || 0), yb = Math.round(rw.yb || 0), core = Math.round(rw.core || 0), herb = Math.round(rw.herb || 0);
+    s.stones += stones; s.yuanbao += yb;
+    s.items.core = (s.items.core || 0) + core;
+    s.items.herb = (s.items.herb || 0) + herb;
+    s.stats.wins = (s.stats.wins || 0) + 1;
+    s.stats.battles = (s.stats.battles || 0) + 1;
+    s.stats.bounty = (s.stats.bounty || 0) + 1;
+    s.daily.counts.bounty = (s.daily.counts.bounty || 0) + 1;
+    s.daily.counts.battle = (s.daily.counts.battle || 0) + 1;
+    E.trackPeak(s);
+    return { xp: gotXp.xp, stones: stones, herb: herb, core: core, items: [], yb: yb, levels: gotXp.levels, bountyDone: true };
   };
 
   /* ------------------------------------------------------------------ items */
@@ -665,6 +872,8 @@
       case 'crafts': return s.stats.crafts || 0;
       case 'petCount': return s.pets.length;
       case 'gachas': return s.stats.gachas || 0;
+      case 'worldboss': return s.stats.worldboss || 0;
+      case 'bounty': return s.stats.bounty || 0;
       case 'tower': return s.adventure.tower.cleared || 0;
       case 'secret': return s.adventure.secret.cleared || 0;
       case 'endless': return s.adventure.endless.cleared || 0;
@@ -751,14 +960,25 @@
     opts = opts || {};
     const mode = opts.mode || 'adventure';
     let enemy;
+    let extra = {};
     if (mode === 'tribulation') enemy = E.makeTribulationEnemy(s);
-    else enemy = E.makeStageEnemy(opts.regionId || (D.REGIONS[0] && D.REGIONS[0].id), opts.stage);
+    else if (mode === 'worldboss') {
+      enemy = E.makeWorldBossEnemy(s);
+      if (!enemy) return null;
+      const wb = E.ensureWorldBoss(s);
+      extra = { bossDate: wb.date, bossWasSlain: wb.hp <= 0, roundLimit: 20 };
+    } else if (mode === 'bounty') {
+      enemy = E.makeBountyEnemy(s, opts.bountyIndex);
+      if (!enemy) return null;
+      extra = { bountyIndex: opts.bountyIndex, roundLimit: 20 };
+    } else enemy = E.makeStageEnemy(opts.regionId || (D.REGIONS[0] && D.REGIONS[0].id), opts.stage);
     const stats = E.computeStats(s);
     let hp = stats.hp, atk = stats.atk, def = stats.def;
     let pillUsed = false;
     if (opts.usePill) { hp = Math.round(hp * 1.25); atk = Math.round(atk * 1.25); def = Math.round(def * 1.25); pillUsed = true; }
     const p = {
       name: s.name, glyph: (s.name || '道').slice(0, 1), realmTitle: E.realmTitle(s),
+      skin: s.skin || 'green',
       hp: hp, maxHp: hp, atk: atk, def: def, crit: stats.crit, dodge: stats.dodge, lifesteal: stats.lifesteal,
       energy: 30, potionsUsed: 0, dot: null, pillBuffed: pillUsed, weakenTurns: 0, weakenAmt: 0
     };
@@ -775,10 +995,11 @@
         };
       }
     }
-    return {
+    return Object.assign({
       mode: mode, regionId: opts.regionId || null, stage: opts.stage || 0, enemy: enemy, player: p, pet: pet,
-      round: 0, over: null, regionName: enemy.regionName, usePill: pillUsed
-    };
+      round: 0, over: null, regionName: enemy.regionName, usePill: pillUsed,
+      startEnemyHp: enemy.hp, roundLimit: extra.roundLimit || 0
+    }, extra);
   };
 
   E.autoAction = function (b, potionCount) {
@@ -964,11 +1185,14 @@
       hitPlayer(1.0, 0);
     }
     if (p.hp <= 0) finish('lose');
+    else if (b.roundLimit && b.round >= b.roundLimit) finish('timeout');
     return ev;
   };
 
   /* ------------------------------------------------------------------ battle rewards */
   E.grantAdventureWin = function (s, b) {
+    if (b && b.mode === 'worldboss') return E.settleWorldBoss(s, b);
+    if (b && b.mode === 'bounty') return E.grantBountyWin(s, b);
     if (!b || b.mode !== 'adventure' || b.over !== 'win') return null;
     const region = E.regionById(b.regionId);
     if (!region) return null;
