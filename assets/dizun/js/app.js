@@ -497,7 +497,7 @@
       '<button class="setting-link danger" data-act="reset-game"><span class="set-ic">' + icon('close', 18) + '</span><div><b>重入轮回</b><small>清空当前存档并重新开始</small></div>' + icon('arrow', 16) + '</button>' +
       '</div>' +
       '</div>' +
-      '<div class="about"><span class="serif">帝尊世界</span><small>原创矢量水墨仙侠 · 离线放置 · v1.1.0</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
+    '<div class="about"><span class="serif">帝尊世界</span><small>原创像素水墨仙侠 · 离线放置 · v1.3.0</small><small>所有插画、文字与规则均为本游戏原创。愿道心常明。</small></div>';
   }
 
   function viewMarket() {

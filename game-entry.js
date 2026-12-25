@@ -13,14 +13,14 @@
     file: "assets/dizun/index.html",
     name: "帝尊世界",
     en: "EMPEROR REALM",
-    version: "v1.1.0",
-    category: "原创水墨仙侠 · 放置 RPG",
-    desc: "十二处秘境与无尽星渊、世界首领、妖王悬赏，模型回合战斗、灵宠丹炉、八套外观皮肤与离线修行。无需下载，浏览器即点即玩，进度自动保存在本机。",
-    tags: ["世界首领", "模型战斗", "外观皮肤", "原创水墨"],
+    version: "v1.3.0",
+    category: "原创像素仙侠 · 放置 RPG",
+    desc: "60fps 左右同线逐帧对战，八项命中与击杀反馈；原创像素立绘与十类妖兽，十二处秘境、无尽星渊、世界首领、妖王悬赏、灵宠丹炉与八套外观皮肤。离线放置，浏览器即点即玩，进度自动保存在本机。",
+    tags: ["像素立绘", "逐帧战斗", "八项反馈", "外观皮肤"],
     stats: [
-      { value: "12", label: "处秘境" },
-      { value: "3", label: "大玩法" },
-      { value: "8", label: "套皮肤" }
+      { value: "8", label: "套皮肤" },
+      { value: "10", label: "类妖兽" },
+      { value: "8", label: "项反馈" }
     ],
     preview: {
       desktop: "assets/dizun/preview/desktop.webp",

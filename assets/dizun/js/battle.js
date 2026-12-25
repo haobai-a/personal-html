@@ -5,7 +5,24 @@
   const B = DZ.BattleUI = DZ.BattleUI || {};
   const App = () => DZ.App;
   const SPEEDS = [{ label: '×1', ms: 820 }, { label: '×2', ms: 500 }, { label: '×3', ms: 280 }];
+  const FRAME_MS = 1000 / 60;
+  const FX_FRAMES = {
+    hitstop: 5,
+    killHitstop: 9,
+    flash: 2,
+    knockback: 12,
+    knockbackReturn: 8,
+    shakeAmp: 3,
+    shakeFrames: 12,
+    drops: 10,
+    sparkFrames: 4,
+    floatFrames: 20,
+    windup: [6, 4, 3],
+    quickFrames: 10,
+    killBurstFrames: 34
+  };
   let st = null;
+  let anim = null;
 
   function $(sel) { return document.querySelector(sel); }
   function fmt(n) {
@@ -72,7 +89,7 @@
     opts = opts || {};
     const err = validateOpen(S, opts);
     if (err) { App().toast(err, 'bad'); return; }
-    st = { open: true, battle: null, opts: null, speed: 0, auto: S.settings.auto !== false, autoPaused: false, repeat: false, timer: null, nextTimer: null, log: [], result: null, resultNext: null, pendingNext: null, usedPillThisBattle: false, ended: false };
+    st = { open: true, battle: null, opts: null, speed: 0, auto: S.settings.auto !== false, autoPaused: false, repeat: false, timer: null, nextTimer: null, log: [], result: null, resultNext: null, pendingNext: null, usedPillThisBattle: false, ended: false, animating: false };
     $('#battleRoot').classList.remove('hidden');
     newBattle(opts);
   };
@@ -83,6 +100,7 @@
     opts = opts || {};
     const err = validateOpen(S, opts);
     if (err) { App().toast(err, 'bad'); B.close(); return; }
+    stopAnim();
     clearTimers();
     const b = E.createBattle(S, { mode: opts.mode, regionId: opts.regionId, stage: opts.stage, bountyIndex: opts.bountyIndex, usePill: !!opts.usePill });
     const region = (opts.mode === 'adventure' || opts.mode === 'bounty') ? E.regionById((b && b.enemy && b.enemy.regionId) || opts.regionId) : null;
@@ -93,7 +111,7 @@
     };
     st.repeat = !!opts.autoRepeat;
     st.log = ['风云渐起，道心澄明。'];
-    st.result = null; st.reward = null; st.resultNext = null; st.pendingNext = null; st.ended = false;
+    st.result = null; st.reward = null; st.resultNext = null; st.pendingNext = null; st.ended = false; st.animating = false;
     buildFrame();
     updateBattleDOM();
     if (st.auto) scheduleAuto();
@@ -119,9 +137,14 @@
     const modeCls = mode === 'tribulation' ? ' trib-battle' : (mode === 'worldboss' ? ' worldboss-battle' : (mode === 'bounty' ? ' bounty-battle' : ''));
     const skin = E.skinOf(S);
     const enemyModel = V.monsterSVG ? V.monsterSVG(e, { cls: 'model-monster' }) : '';
-    const heroModel = V.heroSVG ? V.heroSVG(skin && skin.id, { cls: 'model-hero' }) : '';
+    const weapon = S.equipped && S.equipped.weapon;
+    const weaponMeta = V.weaponMeta ? V.weaponMeta(weapon) : null;
+    const heroModel = V.heroSVG ? V.heroSVG(skin && skin.id, { cls: 'model-hero', weapon: weapon }) : '';
     const enemySigil = '<span class="model-sigil serif" id="bEnemyGlyph" aria-hidden="true">' + e.glyph + '</span>';
     const playerSigil = '<span class="model-sigil serif" id="bPlayerGlyph" aria-hidden="true">' + esc(p.glyph) + '</span>';
+    const enemyArt = enemyModel || ('<div class="seal enemy-seal el-' + elKey(e.el) + '"><span class="seal-glyph serif">' + e.glyph + '</span></div>');
+    const playerArt = heroModel || ('<div class="seal player-seal"><span class="seal-glyph serif">' + esc(p.glyph) + '</span></div>');
+    const petOrb = b.pet ? '<div class="pet-orb" title="' + esc(b.pet.name) + '"><span class="serif">' + b.pet.glyph + '</span></div>' : '';
     root.innerHTML =
       '<div class="battle' + modeCls + '" id="battleScreen">' +
       '<div class="battle-bg" style="background-image:url(\'' + bg + '\')"></div><div class="battle-veil"></div>' +
@@ -131,33 +154,38 @@
       '<div class="battle-tools"><button class="tool-btn" id="bAutoBtn" data-act="battle-auto">自动</button><button class="tool-btn" id="bSpeedBtn" data-act="battle-speed">×1</button></div>' +
       '</div>' +
       '<div class="battle-arena">' +
-      '<div class="battle-side enemy-side">' +
+      '<div class="duel-stage" id="bDuelStage">' +
+      '<div class="duel-side player-side" data-side="player">' +
+      '<div class="duel-plate player-plate">' +
+      '<div class="duel-name player-name"><b class="serif">' + esc(p.name) + '</b><span>' + esc(p.realmTitle) + '</span></div>' +
+      '<div class="bar hp player"><i id="bPlayerHp"></i></div>' +
+      '<div class="hp-row"><span id="bPlayerHpText"></span><span id="bPlayerDodge"></span></div>' +
+      '<div class="bar energy"><i id="bEnergy"></i></div>' +
+      '</div>' +
+      '<div class="model-stage player-model-stage" id="bPlayerStage" data-side="player" data-anim="idle">' +
+      '<div class="model-art"><div class="model-body">' + playerArt + '</div></div>' +
+      playerSigil + petOrb +
+      '<div class="fx-layer player" id="bPlayerFx"></div>' +
+      '</div>' +
+      '<div class="duel-foot"><div class="player-weapon-tag">佩剑 · ' + esc(weaponMeta ? weaponMeta.name : '青锋短剑') + '</div><div class="status-row" id="bPlayerStatus"></div></div>' +
+      '</div>' +
+      '<div class="duel-side enemy-side" data-side="enemy">' +
+      '<div class="duel-plate enemy-plate el-' + elKey(e.el) + '">' +
       '<div class="enemy-head"><span class="enemy-tag ' + typeCls + '">' + typeTag + '</span><span class="enemy-el">' + esc(enemyEl) + '</span></div>' +
-      '<div class="enemy-name serif">' + esc(enemyLabel) + (e.isFinal && !e.worldboss && !e.bounty ? '<em> · 镇守</em>' : '') + '</div>' +
-      '<div class="model-stage enemy-model-stage" id="bEnemyStage">' +
-      (enemyModel || ('<div class="seal enemy-seal el-' + elKey(e.el) + '"><span class="seal-glyph serif">' + e.glyph + '</span></div>')) +
+      '<div class="duel-name enemy-name serif">' + esc(enemyLabel) + (e.isFinal && !e.worldboss && !e.bounty ? '<em> · 镇守</em>' : '') + '</div>' +
+      '<div class="bar hp enemy"><i id="bEnemyHp"></i></div>' +
+      '<div class="hp-row"><span id="bEnemyHpText"></span><span class="shield-chip hidden" id="bEnemyShield"></span></div>' +
+      '</div>' +
+      '<div class="model-stage enemy-model-stage" id="bEnemyStage" data-side="enemy" data-anim="idle">' +
+      '<div class="model-art"><div class="model-body">' + enemyArt + '</div></div>' +
       enemySigil +
       '<div class="fx-layer enemy" id="bEnemyFx"></div>' +
       '</div>' +
-      '<div class="bar hp enemy"><i id="bEnemyHp"></i></div>' +
-      '<div class="hp-row"><span id="bEnemyHpText"></span><span class="shield-chip hidden" id="bEnemyShield"></span></div>' +
-      '<div class="battle-intel">' + e.abilities.map(a => a.name).join(' · ') + '</div>' +
-      '<div class="status-row" id="bEnemyStatus"></div>' +
+      '<div class="duel-foot"><div class="battle-intel">' + esc(e.abilities.map(a => a.name).join(' · ')) + '</div><div class="status-row" id="bEnemyStatus"></div></div>' +
       '</div>' +
-      '<div class="arena-mid"><span class="vs">VS</span></div>' +
-      '<div class="battle-side player-side">' +
-      '<div class="player-row">' +
-      '<div class="model-stage player-model-stage" id="bPlayerStage">' +
-      (heroModel || '<div class="seal player-seal"><span class="seal-glyph serif">' + esc(p.glyph) + '</span></div>') +
-      playerSigil +
-      (b.pet ? '<div class="pet-orb" title="' + esc(b.pet.name) + '"><span class="serif">' + b.pet.glyph + '</span></div>' : '') +
-      '<div class="fx-layer player" id="bPlayerFx"></div>' +
+      '<div class="duel-center" aria-hidden="true"><span class="vs">VS</span></div>' +
+      '<div class="duel-fx" id="bDuelFx"></div>' +
       '</div>' +
-      '<div class="player-info"><div class="player-name"><b>' + esc(p.name) + '</b><span>' + esc(p.realmTitle) + '</span></div>' +
-      '<div class="bar hp player"><i id="bPlayerHp"></i></div><div class="hp-row"><span id="bPlayerHpText"></span><span id="bPlayerDodge"></span></div>' +
-      '<div class="bar energy"><i id="bEnergy"></i></div>' +
-      '<div class="status-row" id="bPlayerStatus"></div></div>' +
-      '</div></div>' +
       '</div>' +
       '<div class="battle-log" id="bLog"></div>' +
       '<div class="battle-ctrl">' +
@@ -177,109 +205,511 @@
     node.classList.add(cls);
     setTimeout(function () { if (node) node.classList.remove(cls); }, ms || 520);
   }
-  function spawnImpact(side, kind, crit) {
-    const stage = stageEl(side); if (!stage) return;
-    const node = document.createElement('span');
-    node.className = 'impact-ring ' + (kind || 'dmg') + (crit ? ' crit' : '');
-    stage.appendChild(node);
-    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 760);
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function parseGain(text) {
+    const m = String(text === undefined || text === null ? '' : text).match(/\+(\d+(?:\.\d+)?)/);
+    return m ? Number(m[1]) : 0;
   }
-  function spawnMark(side, text) {
-    const stage = stageEl(side); if (!stage) return;
-    const node = document.createElement('span');
-    node.className = 'battle-mark';
-    node.textContent = text || '闪';
-    stage.appendChild(node);
-    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 760);
+  function screenEl() { return $('#battleScreen'); }
+  function duelFx() { return $('#bDuelFx'); }
+  function setStageX(side, x) {
+    const el = stageEl(side);
+    if (el) el.style.transform = 'translate3d(' + (Number(x) || 0).toFixed(2) + 'px,0,0)';
   }
-  function flashBattle(kind) {
-    const screen = $('#battleScreen'); if (!screen) return;
-    const cls = kind === 'ult' ? 'flash-ult' : 'flash-crit';
-    screen.classList.remove('flash-crit', 'flash-ult', 'battle-shake');
-    void screen.offsetWidth;
-    screen.classList.add(cls);
-    if (kind === 'ult' || kind === 'crit') screen.classList.add('battle-shake');
-    setTimeout(function () {
-      if (!screen) return;
-      screen.classList.remove('flash-crit', 'flash-ult', 'battle-shake');
-    }, 440);
+  function resetModelState(el) {
+    if (!el) return;
+    el.style.transform = '';
+    el.classList.remove('hit-flash', 'kill-burst', 'heal', 'shielded', 'debuffed', 'buffed', 'dodge', 'dot-hit');
+    el.dataset.anim = 'idle';
   }
-  function animateFx(fx) {
-    const target = fx.side === 'enemy' ? 'enemy' : 'player';
-    const targetEl = stageEl(target);
-    const attackerEl = stageEl(target === 'enemy' ? 'player' : 'enemy');
-    switch (fx.kind) {
-      case 'dmg':
-      case 'crit':
-      case 'ult':
-      case 'pet':
-        if (target === 'enemy') {
-          pulseClass(attackerEl, fx.kind === 'ult' ? 'hero-ult' : (fx.kind === 'pet' ? 'pet-attack' : 'hero-attack'), 520);
-          pulseClass(targetEl, 'monster-hit', 520);
-        } else {
-          pulseClass(attackerEl, 'monster-attack', 520);
-          pulseClass(targetEl, 'hero-hit', 520);
-        }
-        spawnImpact(target, fx.kind, fx.crit || fx.kind === 'ult');
-        if (fx.crit || fx.kind === 'ult') flashBattle(fx.kind === 'ult' ? 'ult' : 'crit');
-        break;
-      case 'dot':
-        pulseClass(targetEl, 'dot-hit', 600);
-        spawnImpact(target, 'dot', false);
-        break;
-      case 'dodge':
-        pulseClass(targetEl, 'dodge', 520);
-        spawnMark(target, '闪');
-        break;
-      case 'heal':
-        pulseClass(targetEl, 'heal', 680);
-        spawnImpact(target, 'heal', false);
-        break;
-      case 'shield':
-        if (fx.text && String(fx.text).indexOf('攻') >= 0) {
-          pulseClass(targetEl, 'debuffed', 620);
-        } else {
-          pulseClass(targetEl, 'shielded', 680);
-          spawnImpact(target, 'shield', false);
-        }
-        break;
-      case 'buff':
-        pulseClass(targetEl, 'buffed', 680);
-        break;
-      default:
-        break;
+  function resetAllStages() {
+    resetModelState(stageEl('player'));
+    resetModelState(stageEl('enemy'));
+    const sword = document.querySelector('#bPlayerStage .hero-sword');
+    if (sword) sword.removeAttribute('transform');
+    const pet = document.querySelector('#bPlayerStage .pet-orb');
+    if (pet) { pet.style.transform = ''; pet.style.opacity = ''; }
+  }
+  function cleanupAnimDom() {
+    const screen = screenEl();
+    if (screen) {
+      screen.style.transform = '';
+      screen.classList.remove('is-hitstop', 'kill-slowmo', 'battle-shake', 'flash-crit', 'flash-ult');
+      delete screen.dataset.hitstop;
+    }
+    resetAllStages();
+    const layer = duelFx();
+    if (layer) layer.innerHTML = '';
+  }
+  function stopAnim() {
+    if (!anim) return;
+    if (anim.raf) cancelAnimationFrame(anim.raf);
+    anim = null;
+    cleanupAnimDom();
+  }
+  function finishAnim() {
+    const a = anim;
+    if (!a) return;
+    if (a.raf) cancelAnimationFrame(a.raf);
+    anim = null;
+    cleanupAnimDom();
+    if (a.done) a.done();
+  }
+
+  const slashCache = {};
+  function pixelSlashSVG(color) {
+    const key = color || '#b8fff0';
+    if (slashCache[key]) return slashCache[key];
+    const layers = [
+      { r: 94, c: key, o: 0.18, a0: -82, a1: 26, s: 5 },
+      { r: 82, c: key, o: 0.46, a0: -78, a1: 20, s: 5 },
+      { r: 70, c: '#ffffff', o: 0.95, a0: -70, a1: 8, s: 5 },
+      { r: 60, c: '#fff3c4', o: 0.58, a0: -42, a1: 2, s: 4 }
+    ];
+    const seen = {}, rects = [];
+    layers.forEach(L => {
+      for (let a = L.a0; a <= L.a1; a += 2.6) {
+        const rad = a * Math.PI / 180;
+        const x = Math.round((82 + Math.cos(rad) * L.r) / 5) * 5;
+        const y = Math.round((98 + Math.sin(rad) * L.r) / 5) * 5;
+        const k = L.c + '|' + x + '|' + y;
+        if (seen[k]) continue;
+        seen[k] = 1;
+        rects.push('<rect x="' + x + '" y="' + y + '" width="' + L.s + '" height="' + L.s + '" fill="' + L.c + '" opacity="' + L.o + '"/>');
+      }
+    });
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 176" shape-rendering="crispEdges">' + rects.join('') + '</svg>';
+    slashCache[key] = svg;
+    return svg;
+  }
+
+  function slashColorFor(attacker, kind) {
+    if (attacker === 'enemy') return '#ff9b7a';
+    if (attacker === 'pet') return '#ffe4a0';
+    if (kind === 'ult') return '#ffe9b0';
+    const S = App().getS();
+    if (S && V.weaponMeta) {
+      const wm = V.weaponMeta(S.equipped && S.equipped.weapon);
+      if (wm && wm.color) return wm.color;
+    }
+    return '#b8fff0';
+  }
+  function spawnSpark(x, y, big) {
+    const layer = duelFx(); if (!layer || !anim) return;
+    const el = document.createElement('span');
+    el.className = 'hit-spark' + (big ? ' crit' : '');
+    el.style.left = x.toFixed(1) + 'px';
+    el.style.top = y.toFixed(1) + 'px';
+    el.style.width = (big ? 56 : 38) + 'px';
+    el.style.height = (big ? 56 : 38) + 'px';
+    el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 60 60"><path d="M0-27 3.2-6.2 19-15 7.5-1.5 26 3 6.8 5.2 13 24 0 9.5 -13 24 -6.8 5.2 -26 3 -7.5 -1.5 -19 -15 -3.2-6.2Z" fill="#fff"/><g transform="rotate(45)" opacity=".7"><path d="M0-17 2-4 12-9 5-1 16 2 4 3 8 15 0 6 -8 15 -4 3 -16 2 -5-1 -12-9 -2-4Z" fill="#fff"/></g><circle r="3.2" fill="#fff"/></svg>';
+    layer.appendChild(el);
+    anim.world.stars.push({ el, age: 0, life: FX_FRAMES.sparkFrames, big: !!big });
+  }
+  function spawnDrops(x, y, dir, crit) {
+    const layer = duelFx(); if (!layer || !anim) return;
+    const colors = crit ? ['#ffe3a6', '#ffb86b', '#fff7dd', '#ff8f6b'] : ['#ff8f7a', '#ffc08c', '#e9564c', '#fff0d2'];
+    for (let i = 0; i < FX_FRAMES.drops; i++) {
+      const el = document.createElement('span');
+      const sz = 2 + Math.random() * 3.4;
+      el.className = 'wound-drop';
+      el.style.width = sz.toFixed(1) + 'px';
+      el.style.height = (sz * 0.8 + Math.random() * 1.6).toFixed(1) + 'px';
+      el.style.background = colors[i % colors.length];
+      el.style.left = x.toFixed(1) + 'px';
+      el.style.top = y.toFixed(1) + 'px';
+      layer.appendChild(el);
+      anim.world.drops.push({
+        el, x, y,
+        vx: dir * (0.35 + Math.random() * 1.5) + (Math.random() * 2 - 1) * 1.35,
+        vy: -(0.7 + Math.random() * 1.8),
+        g: 0.14, age: 0, life: 22 + Math.floor(Math.random() * 10)
+      });
     }
   }
-  function renderFx(fx) {
-    const layer = $('#b' + (fx.side === 'enemy' ? 'Enemy' : 'Player') + 'Fx');
-    if (!layer) return;
-    animateFx(fx);
+  function spawnFloat(x, y, text, kind, crit) {
+    const layer = duelFx(); if (!layer || !anim) return;
     const el = document.createElement('span');
-    el.className = 'float fx-' + fx.kind + (fx.crit ? ' crit' : '');
-    el.textContent = fx.text;
-    el.style.setProperty('--fx-x', (Math.random() * 42 - 21).toFixed(1) + 'px');
+    el.className = 'duel-float fx-' + (kind || 'dmg') + (crit ? ' crit' : '');
+    el.textContent = text === undefined || text === null ? '' : String(text);
+    el.style.left = x.toFixed(1) + 'px';
+    el.style.top = y.toFixed(1) + 'px';
     layer.appendChild(el);
-    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
+    anim.world.floats.push({ el, x, y, age: 0, life: FX_FRAMES.floatFrames, crit: !!crit });
   }
-  function processEvents(events) {
-    (events || []).forEach(ev => {
-      if (ev.k === 'log') { if (ev.text) st.log.push(ev.text); }
-      else if (ev.k === 'fx') renderFx(ev);
-    });
-    if (st.log.length > 12) st.log = st.log.slice(-12);
+  function spawnSlash(attacker, target, color, scale) {
+    const layer = duelFx(); if (!layer || !anim || attacker === 'dot') return;
+    const aSide = attacker === 'pet' ? 'player' : attacker;
+    const aEl = stageEl(aSide), tEl = stageEl(target);
+    if (!aEl || !tEl) return;
+    const ar = aEl.getBoundingClientRect(), tr = tEl.getBoundingClientRect(), fr = layer.getBoundingClientRect();
+    const forward = target === 'enemy' ? 1 : -1;
+    const frontA = target === 'enemy' ? ar.left + ar.width : ar.left;
+    const frontT = target === 'enemy' ? tr.left : tr.left + tr.width;
+    const cx = (frontA + frontT) / 2 - fr.left;
+    const cy = (ar.top + ar.height * 0.48 + tr.top + tr.height * 0.46) / 2 - fr.top;
+    const dist = Math.abs((tr.left + tr.width / 2) - (ar.left + ar.width / 2));
+    const width = clamp(dist * 0.72, 86, 240) * (scale || 1);
+    const el = document.createElement('span');
+    el.className = 'slash-arc ' + (forward === 1 ? 'slash-right' : 'slash-left');
+    el.style.left = cx.toFixed(1) + 'px';
+    el.style.top = cy.toFixed(1) + 'px';
+    el.style.width = width.toFixed(1) + 'px';
+    el.style.height = (width * 0.94).toFixed(1) + 'px';
+    el.style.setProperty('--slash-color', color || '#b8fff0');
+    el.innerHTML = '<span class="slash-art">' + pixelSlashSVG(color) + '</span>';
+    layer.appendChild(el);
+    anim.world.slashes.push({ el, age: 0, life: 7, forward });
   }
-  function playTurnSfx(events) {
-    let kind = null;
+  function spawnKillBurst(side) {
+    const layer = duelFx(); if (!layer || !anim) return;
+    const tEl = stageEl(side); if (!tEl) return;
+    const tr = tEl.getBoundingClientRect(), fr = layer.getBoundingClientRect();
+    const cx = tr.left + tr.width / 2 - fr.left;
+    const cy = tr.top + tr.height * 0.46 - fr.top;
+    const wave = document.createElement('span');
+    wave.className = 'kill-wave';
+    wave.style.left = cx.toFixed(1) + 'px';
+    wave.style.top = cy.toFixed(1) + 'px';
+    layer.appendChild(wave);
+    anim.world.waves.push({ el: wave, age: 0, life: 26, max: 3.4 });
+    const cols = ['#ffe4a6', '#fff6dd', '#d6b06a', '#ffd18a', '#ffffff'];
+    for (let i = 0; i < 18; i++) {
+      const ang = (Math.PI * 2 * i / 18) + Math.random() * 0.4;
+      const sp = 1.1 + Math.random() * 2.6;
+      const el = document.createElement('span');
+      const sz = 3 + Math.random() * 5;
+      el.className = 'kill-shard';
+      el.style.width = sz.toFixed(1) + 'px';
+      el.style.height = (sz * (0.55 + Math.random() * 0.8)).toFixed(1) + 'px';
+      el.style.background = cols[i % cols.length];
+      el.style.left = cx.toFixed(1) + 'px';
+      el.style.top = cy.toFixed(1) + 'px';
+      layer.appendChild(el);
+      anim.world.shards.push({
+        el, x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 0.6,
+        g: 0.035, rot: Math.random() * 180, vr: (Math.random() * 2 - 1) * 16,
+        age: 0, life: 20 + Math.floor(Math.random() * 12)
+      });
+    }
+  }
+
+  function buildBeats(events, b) {
+    const beats = [];
     (events || []).forEach(ev => {
       if (ev.k !== 'fx') return;
-      if (ev.kind === 'ult' || (ev.kind === 'crit' && ev.side === 'enemy')) kind = 'ult';
-      else if (!kind && (ev.kind === 'heal' || ev.kind === 'shield')) kind = 'heal';
-      else if (!kind && ev.kind === 'dmg' && ev.side === 'player') kind = 'hurt';
-      else if (!kind && (ev.kind === 'dmg' || ev.kind === 'pet') && ev.side === 'enemy') kind = 'hit';
+      const target = ev.side === 'enemy' ? 'enemy' : 'player';
+      if (ev.kind === 'dmg' || ev.kind === 'crit' || ev.kind === 'ult' || ev.kind === 'pet' || ev.kind === 'dot') {
+        let attacker;
+        if (target === 'enemy') attacker = ev.kind === 'pet' ? 'pet' : 'player';
+        else attacker = ev.kind === 'dot' ? 'dot' : 'enemy';
+        beats.push({ type: 'strike', fx: ev, target: target, attacker: attacker, kill: false });
+      } else if (ev.kind === 'dodge' || ev.kind === 'heal' || ev.kind === 'shield' || ev.kind === 'buff') {
+        beats.push({ type: 'quick', fx: ev, target: target, action: ev.kind });
+      }
     });
-    if (kind) App().sfx(kind);
-    if ((events || []).some(ev => ev.k === 'fx' && ev.crit)) App().haptic(10);
+    if (b.over === 'win') {
+      for (let i = beats.length - 1; i >= 0; i--) {
+        if (beats[i].type === 'strike' && beats[i].target === 'enemy') { beats[i].kill = true; break; }
+      }
+    } else if (b.over === 'lose') {
+      for (let i = beats.length - 1; i >= 0; i--) {
+        if (beats[i].type === 'strike' && beats[i].target === 'player') { beats[i].kill = true; break; }
+      }
+    }
+    return beats;
   }
+  function hasTail() {
+    if (!anim) return false;
+    const w = anim.world;
+    return !!(w.floats.length || w.stars.length || w.slashes.length);
+  }
+
+  function startBeat(beat) {
+    if (!anim) return;
+    // 下一拍开始前清掉上一拍遗留的受击/增益类，避免旧 CSS 动画覆盖逐帧位移
+    ['player', 'enemy'].forEach(function (side) {
+      const el = stageEl(side);
+      if (el) el.classList.remove('hit-flash', 'heal', 'shielded', 'debuffed', 'buffed', 'dodge', 'dot-hit');
+    });
+    if (beat.type === 'quick') {
+      anim.current = { type: 'quick', beat: beat, frame: 0, frames: FX_FRAMES.quickFrames };
+      return;
+    }
+    const attacker = beat.attacker, target = beat.target;
+    const aEl = stageEl(attacker === 'enemy' ? 'enemy' : (attacker === 'dot' ? target : 'player'));
+    const tEl = stageEl(target);
+    let lunge = 26, petDist = 56, gap = 30;
+    if (aEl && tEl) {
+      const ar = aEl.getBoundingClientRect(), tr = tEl.getBoundingClientRect();
+      gap = target === 'enemy' ? Math.max(0, tr.left - ar.right) : Math.max(0, ar.left - tr.right);
+      lunge = clamp(gap * 0.55 + 10, 18, 52);
+      petDist = clamp(Math.abs((tr.left + tr.width / 2) - (ar.left + ar.width / 2)) * 0.34, 34, 100);
+    }
+    const windup = FX_FRAMES.windup[st.speed] || 6;
+    const hitstop = beat.kill ? FX_FRAMES.killHitstop : FX_FRAMES.hitstop;
+    const impact = windup;
+    const freezeEnd = impact + hitstop;
+    const total = freezeEnd + (beat.kill ? FX_FRAMES.killBurstFrames : FX_FRAMES.knockbackReturn);
+    const ult = beat.fx.kind === 'ult';
+    anim.current = {
+      type: 'strike', beat: beat, frame: 0, impact: impact, freezeEnd: freezeEnd, total: total,
+      attacker: attacker, target: target, dir: target === 'enemy' ? 1 : -1, attackDir: attacker === 'enemy' ? -1 : 1,
+      lunge: lunge, petDist: petDist, recoverFrames: FX_FRAMES.knockbackReturn,
+      windupRot: ult ? -78 : -64, impactRot: ult ? 44 : 32, pivot: '120 169',
+      flashUntil: 0, freezeEnded: false
+    };
+    if (attacker !== 'dot') {
+      const aStage = stageEl(attacker === 'pet' ? 'player' : attacker);
+      if (aStage) aStage.dataset.anim = 'windup';
+    }
+    if (tEl) tEl.dataset.anim = 'idle';
+  }
+
+  function previewHit(beat) {
+    if (!anim || !anim.view) return;
+    const fx = beat.fx;
+    const amt = Number(fx.amount) || parseGain(fx.text) || 0;
+    if (fx.kind === 'dmg' || fx.kind === 'crit' || fx.kind === 'ult' || fx.kind === 'pet' || fx.kind === 'dot') {
+      if (beat.target === 'enemy') anim.view.ehp = Math.max(0, anim.view.ehp - amt);
+      else anim.view.php = Math.max(0, anim.view.php - amt);
+    }
+    updateBattleDOM();
+  }
+  function triggerImpact(cur) {
+    if (!anim) return;
+    const target = cur.target, tEl = stageEl(target), screen = screenEl();
+    const layer = duelFx();
+    if (!tEl || !layer) return;
+    const tr = tEl.getBoundingClientRect(), fr = layer.getBoundingClientRect();
+    const hx = tr.left - fr.left + tr.width * (target === 'enemy' ? 0.42 : 0.58);
+    const hy = tr.top - fr.top + tr.height * 0.44;
+    const big = cur.beat.fx.crit || cur.beat.fx.kind === 'ult';
+    if (tEl) {
+      tEl.classList.add('hit-flash');
+      tEl.dataset.anim = 'hit';
+    }
+    cur.flashUntil = cur.impact + FX_FRAMES.flash;
+    if (screen) {
+      screen.classList.add('is-hitstop');
+      screen.dataset.hitstop = '1';
+    }
+    if (cur.attacker !== 'dot') {
+      const aStage = stageEl(cur.attacker === 'pet' ? 'player' : cur.attacker);
+      if (aStage) aStage.dataset.anim = 'strike';
+    }
+    spawnSpark(hx, hy, big);
+    spawnDrops(hx, hy, cur.dir, big);
+    if (cur.attacker !== 'dot') {
+      spawnSlash(cur.attacker, target, slashColorFor(cur.attacker, cur.beat.fx.kind), cur.attacker === 'pet' ? 0.62 : 1);
+    }
+    const fxText = cur.beat.fx.text || '-';
+    spawnFloat(tr.left - fr.left + tr.width * 0.5 + (Math.random() * 10 - 5), tr.top - fr.top + 10, fxText, cur.beat.fx.kind, big);
+    if (anim) anim.shake = { age: 0, frames: FX_FRAMES.shakeFrames, amp: FX_FRAMES.shakeAmp, phase: Math.random() * 6.28 };
+    if (target === 'enemy') App().sfx(cur.beat.fx.kind === 'ult' ? 'ult' : 'hit');
+    else App().sfx('hurt');
+    if (big) App().haptic(12);
+    previewHit(cur.beat);
+  }
+  function startFreezeEnd(cur) {
+    if (cur.freezeEnded) return;
+    cur.freezeEnded = true;
+    const screen = screenEl();
+    if (screen) { screen.classList.remove('is-hitstop'); delete screen.dataset.hitstop; }
+    if (cur.beat.kill) {
+      const te = stageEl(cur.target);
+      if (te) {
+        te.classList.add('kill-burst');
+        te.dataset.anim = 'kill';
+      }
+      if (screen) screen.classList.add('kill-slowmo');
+      spawnKillBurst(cur.target);
+    }
+  }
+  function runQuickBeat(beat) {
+    const fx = beat.fx, target = beat.target;
+    const tEl = stageEl(target);
+    if (!tEl) return;
+    const layer = duelFx();
+    const tr = tEl.getBoundingClientRect(), fr = layer ? layer.getBoundingClientRect() : null;
+    const fxX = fr ? tr.left - fr.left + tr.width / 2 : 0;
+    const fxY = fr ? tr.top - fr.top + 10 : 0;
+    if (fx.kind === 'heal') {
+      pulseClass(tEl, 'heal', 600);
+      const amt = parseGain(fx.text);
+      if (anim && anim.view && st && st.battle) {
+        if (target === 'enemy') anim.view.ehp = Math.min(st.battle.enemy.maxHp, anim.view.ehp + amt);
+        else anim.view.php = Math.min(st.battle.player.maxHp, anim.view.php + amt);
+      }
+      App().sfx('heal');
+    } else if (fx.kind === 'shield') {
+      if (fx.text && String(fx.text).indexOf('攻') >= 0) pulseClass(tEl, 'debuffed', 620);
+      else pulseClass(tEl, 'shielded', 620);
+    } else if (fx.kind === 'buff') {
+      pulseClass(tEl, 'buffed', 620);
+    } else if (fx.kind === 'dodge') {
+      pulseClass(tEl, 'dodge', 520);
+    }
+    if (layer) spawnFloat(fxX, fxY, fx.text || '', fx.kind, false);
+    updateBattleDOM();
+  }
+
+  function stepBeat() {
+    if (!anim || !anim.current) return;
+    const cur = anim.current;
+    if (cur.type === 'quick') {
+      if (cur.frame === 0) runQuickBeat(cur.beat);
+      cur.frame++;
+      if (cur.frame >= cur.frames) { anim.current = null; anim.index++; }
+      return;
+    }
+    const f = cur.frame;
+    const target = cur.target, attacker = cur.attacker;
+    const tEl = stageEl(target);
+    const sword = attacker === 'player' ? $('#bPlayerStage .hero-sword') : null;
+    const petEl = attacker === 'pet' ? $('#bPlayerStage .pet-orb') : null;
+    if (f < cur.impact) {
+      const t = easeOutCubic(f / Math.max(1, cur.impact));
+      if (attacker === 'player' || attacker === 'enemy') setStageX(attacker, -cur.attackDir * 9 * t);
+      else if (petEl) petEl.style.transform = 'translate(' + (-cur.attackDir * 5 * t).toFixed(1) + 'px,' + (-4 * t).toFixed(1) + 'px) scale(' + (1 + 0.05 * t).toFixed(2) + ')';
+      if (sword) sword.setAttribute('transform', 'rotate(' + (cur.windupRot * t).toFixed(1) + ' ' + cur.pivot + ')');
+      if (tEl) setStageX(target, 0);
+    } else if (f === cur.impact) {
+      if (attacker === 'player' || attacker === 'enemy') setStageX(attacker, cur.attackDir * cur.lunge);
+      else if (petEl) petEl.style.transform = 'translate(' + (cur.attackDir * cur.petDist).toFixed(1) + 'px,-9px) scale(1.22)';
+      if (sword) sword.setAttribute('transform', 'rotate(' + cur.impactRot.toFixed(1) + ' ' + cur.pivot + ')');
+      setStageX(target, cur.dir * FX_FRAMES.knockback);
+      triggerImpact(cur);
+    } else if (f < cur.freezeEnd) {
+      // hitstop：攻击者停在出剑势，受击者定格，等待顿帧结束
+    } else {
+      if (!cur.freezeEnded) startFreezeEnd(cur);
+      const t = easeOutCubic((f - cur.freezeEnd) / cur.recoverFrames);
+      if (attacker === 'player' || attacker === 'enemy') setStageX(attacker, cur.attackDir * cur.lunge * (1 - t));
+      else if (petEl) petEl.style.transform = 'translate(' + (cur.attackDir * cur.petDist * (1 - t)).toFixed(1) + 'px,' + (-9 * (1 - t)).toFixed(1) + 'px) scale(' + (1 + 0.22 * (1 - t)).toFixed(2) + ')';
+      if (sword) sword.setAttribute('transform', 'rotate(' + (cur.impactRot * (1 - t)).toFixed(1) + ' ' + cur.pivot + ')');
+      setStageX(target, cur.dir * FX_FRAMES.knockback * (1 - t));
+    }
+    if (cur.flashUntil && f >= cur.flashUntil) {
+      if (tEl) tEl.classList.remove('hit-flash');
+      cur.flashUntil = 0;
+    }
+    cur.frame++;
+    if (cur.frame >= cur.total) {
+      if (attacker === 'player' || attacker === 'enemy') setStageX(attacker, 0);
+      if (petEl) { petEl.style.transform = ''; petEl.style.opacity = ''; }
+      if (sword) sword.removeAttribute('transform');
+      setStageX(target, 0);
+      const screen = screenEl();
+      if (screen) { screen.classList.remove('is-hitstop', 'kill-slowmo'); delete screen.dataset.hitstop; }
+      if (tEl) tEl.classList.remove('hit-flash');
+      resetModelState(stageEl('player'));
+      resetModelState(stageEl('enemy'));
+      anim.current = null; anim.index++;
+    }
+  }
+
+  function stepWorld() {
+    if (!anim) return;
+    const a = anim, w = a.world, screen = screenEl();
+    if (a.shake) {
+      const s = a.shake;
+      if (s.age < s.frames) {
+        const k = 1 - s.age / s.frames;
+        const x = Math.sin(s.age * 2.1 + s.phase) * s.amp * k;
+        const y = Math.cos(s.age * 2.7 + s.phase) * s.amp * 0.68 * k;
+        if (screen) screen.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+        s.age++;
+      } else {
+        if (screen) screen.style.transform = '';
+        a.shake = null;
+      }
+    }
+    for (let i = w.floats.length - 1; i >= 0; i--) {
+      const f = w.floats[i], age = f.age;
+      let dy, sc = 1, op = 1;
+      if (age <= 3) { const t = easeOutCubic(age / 3); dy = -9 * t; sc = 0.72 + 0.46 * t; }
+      else if (age < 8) { dy = -9 - (age - 3) * 0.9; sc = 1.1; }
+      else { dy = -13.5 - (age - 8) * 0.55; sc = 1.04; op = Math.floor((age - 8) / 3) % 2 ? 0.18 : 1; }
+      f.el.style.transform = 'translate(-50%,-50%) translateY(' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+      f.el.style.opacity = op;
+      f.age++;
+      if (f.age >= f.life) { f.el.remove(); w.floats.splice(i, 1); }
+    }
+    for (let i = w.stars.length - 1; i >= 0; i--) {
+      const s = w.stars[i], p = s.age / Math.max(1, s.life - 1);
+      s.el.style.transform = 'translate(-50%,-50%) scale(' + (0.55 + p * 0.9).toFixed(3) + ') rotate(' + (s.age * 11).toFixed(1) + 'deg)';
+      s.el.style.opacity = (1 - p * 0.8).toFixed(2);
+      s.age++;
+      if (s.age >= s.life) { s.el.remove(); w.stars.splice(i, 1); }
+    }
+    for (let i = w.drops.length - 1; i >= 0; i--) {
+      const d = w.drops[i];
+      d.x += d.vx; d.y += d.vy; d.vy += d.g; d.age++;
+      d.el.style.left = d.x.toFixed(1) + 'px';
+      d.el.style.top = d.y.toFixed(1) + 'px';
+      if (d.age > d.life - 5) d.el.style.opacity = Math.max(0, (d.life - d.age) / 5).toFixed(2);
+      if (d.age >= d.life) { d.el.remove(); w.drops.splice(i, 1); }
+    }
+    for (let i = w.slashes.length - 1; i >= 0; i--) {
+      const s = w.slashes[i], p = s.age / Math.max(1, s.life - 1);
+      const tx = s.forward * (p * 16 - 4);
+      s.el.style.opacity = Math.max(0, 1 - p * p).toFixed(2);
+      s.el.style.transform = 'translate(-50%,-50%) translateX(' + tx.toFixed(1) + 'px) scale(' + (0.92 + 0.14 * p).toFixed(3) + ') rotate(' + (s.forward * -7).toFixed(1) + 'deg)';
+      s.age++;
+      if (s.age >= s.life) { s.el.remove(); w.slashes.splice(i, 1); }
+    }
+    for (let i = w.shards.length - 1; i >= 0; i--) {
+      const s = w.shards[i];
+      s.x += s.vx; s.y += s.vy; s.vy += s.g; s.rot += s.vr; s.age++;
+      s.el.style.left = s.x.toFixed(1) + 'px';
+      s.el.style.top = s.y.toFixed(1) + 'px';
+      s.el.style.transform = 'translate(-50%,-50%) rotate(' + s.rot.toFixed(1) + 'deg)';
+      if (s.age > s.life - 6) s.el.style.opacity = Math.max(0, (s.life - s.age) / 6).toFixed(2);
+      if (s.age >= s.life) { s.el.remove(); w.shards.splice(i, 1); }
+    }
+    for (let i = w.waves.length - 1; i >= 0; i--) {
+      const v = w.waves[i], p = v.age / Math.max(1, v.life - 1);
+      const sc = 0.45 + p * (v.max - 0.45);
+      v.el.style.opacity = Math.max(0, 1 - p).toFixed(2);
+      v.el.style.transform = 'translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
+      v.age++;
+      if (v.age >= v.life) { v.el.remove(); w.waves.splice(i, 1); }
+    }
+  }
+
+  function animFrame(ts) {
+    if (!anim) return;
+    if (!anim.last) anim.last = ts;
+    let dt = ts - anim.last;
+    anim.last = ts;
+    if (dt > 200) dt = 200;
+    anim.acc += dt;
+    let guard = 0;
+    while (anim.acc >= FRAME_MS && guard < 4) {
+      anim.acc -= FRAME_MS;
+      guard++;
+      if (!anim.current) {
+        if (anim.index < anim.queue.length) startBeat(anim.queue[anim.index]);
+        else if (!hasTail()) { finishAnim(); return; }
+      }
+      if (anim.current) stepBeat();
+      stepWorld();
+      if (!anim.current && anim.index >= anim.queue.length && !hasTail()) { finishAnim(); return; }
+    }
+    if (anim) anim.raf = requestAnimationFrame(animFrame);
+  }
+  function startAnim(beats, view, done) {
+    stopAnim();
+    if (!beats || !beats.length) { done(); return; }
+    anim = {
+      raf: 0, last: 0, acc: 0, queue: beats, index: 0, current: null, done: done, view: view,
+      world: { floats: [], drops: [], shards: [], stars: [], slashes: [], waves: [] }, shake: null
+    };
+    anim.raf = requestAnimationFrame(animFrame);
+  }
+  B.isAnimating = function () { return !!(st && st.animating); };
   function stsChips(id, chips) {
     const el = $(id); if (!el) return;
     el.innerHTML = chips.map(c => '<span class="sts ' + (c.cls || '') + '">' + c.text + '</span>').join('');
@@ -287,12 +717,15 @@
   function updateBattleDOM() {
     if (!st || !st.battle) return;
     const S = App().getS(), b = st.battle, p = b.player, e = b.enemy, sk = E.skinOf(S);
-    const ehp = Math.max(0, e.hp / e.maxHp * 100), php = Math.max(0, p.hp / p.maxHp * 100);
+    // 动画期间血条按命中瞬间逐段扣减，避免“先掉血后出剑”
+    const shownEHp = (st.animating && anim && anim.view) ? anim.view.ehp : e.hp;
+    const shownPHp = (st.animating && anim && anim.view) ? anim.view.php : p.hp;
+    const ehp = Math.max(0, shownEHp / e.maxHp * 100), php = Math.max(0, shownPHp / p.maxHp * 100);
     const setW = (id, v) => { const el = $(id); if (el) el.style.width = Math.max(0, Math.min(100, v)).toFixed(1) + '%'; };
     setW('#bEnemyHp', ehp); setW('#bPlayerHp', php); setW('#bEnergy', p.energy);
     const setT = (id, t) => { const el = $(id); if (el) el.textContent = t; };
-    setT('#bEnemyHpText', fmt(e.hp) + ' / ' + fmt(e.maxHp));
-    setT('#bPlayerHpText', fmt(p.hp) + ' / ' + fmt(p.maxHp) + ' 气血');
+    setT('#bEnemyHpText', fmt(Math.round(shownEHp)) + ' / ' + fmt(e.maxHp));
+    setT('#bPlayerHpText', fmt(Math.round(shownPHp)) + ' / ' + fmt(p.maxHp) + ' 气血');
     setT('#bPlayerDodge', '闪避 ' + p.dodge.toFixed(1) + '% · 暴击 ' + p.crit.toFixed(1) + '%');
     setT('#bRound', '第 ' + b.round + (b.roundLimit ? ' / ' + b.roundLimit : '') + ' 回合');
     const hint = $('#bModeHint');
@@ -327,9 +760,10 @@
     if (sp) sp.textContent = SPEEDS[st.speed].label;
     const att = $('#bAttackBtn'), ult = $('#bUltBtn'), pill = $('#bPillBtn'), pillN = $('#bPillCount'), en = $('#bEnergyLabel');
     const potions = Math.floor(S.items.pill_heal || 0);
-    if (att) att.disabled = st.auto || b.over || st.ended;
-    if (pill) pill.disabled = st.auto || b.over || st.ended || p.potionsUsed >= 1 || potions < 1 || p.hp >= p.maxHp;
-    if (ult) ult.disabled = st.auto || b.over || st.ended || p.energy < 100;
+    const locked = st.animating || st.ended || b.over;
+    if (att) att.disabled = st.auto || locked;
+    if (pill) pill.disabled = st.auto || locked || p.potionsUsed >= 1 || potions < 1 || p.hp >= p.maxHp;
+    if (ult) ult.disabled = st.auto || locked || p.energy < 100;
     if (att) att.classList.toggle('disabled-auto', st.auto);
     if (ult) ult.classList.toggle('ready', p.energy >= 100);
     if (pillN) pillN.textContent = potions > 0 ? (p.potionsUsed >= 1 ? '已用' : '×' + potions) : '无';
@@ -351,34 +785,46 @@
   function scheduleAuto() {
     if (!st || !st.open || !st.battle) return;
     clearTimer();
-    if (!st.auto || st.battle.over || st.ended) return;
+    if (!st.auto || st.battle.over || st.ended || st.animating) return;
     st.timer = setTimeout(function () {
       st.timer = null;
       if (!st || !st.open || st.auto !== true) return;
-      if (st.battle.over || st.ended) return;
+      if (st.battle.over || st.ended || st.animating) return;
       autoTurn();
     }, SPEEDS[st.speed].ms);
   }
   function autoTurn() {
-    if (!st || !st.battle || st.battle.over) return;
+    if (!st || !st.battle || st.battle.over || st.animating) return;
     const S = App().getS();
     const action = E.autoAction(st.battle, Math.floor(S.items.pill_heal || 0));
     turn(action);
   }
   function turn(action) {
-    if (!st || !st.battle || st.battle.over || st.ended) return;
+    if (!st || !st.battle || st.battle.over || st.ended || st.animating) return;
     const S = App().getS(), b = st.battle;
+    clearTimer();
     const before = b.player.potionsUsed;
+    // 取行动前的气血，供 60fps 逐帧扣血使用
+    const view = { php: b.player.hp, ehp: b.enemy.hp };
     const events = E.battleTurn(b, action);
     if (b.player.potionsUsed > before) {
       S.items.pill_heal = Math.max(0, Math.floor(S.items.pill_heal || 0) - 1);
       st.usedPillThisBattle = true;
     }
-    processEvents(events);
-    playTurnSfx(events);
+    (events || []).forEach(ev => {
+      if (ev.k === 'log' && ev.text) st.log.push(ev.text);
+    });
+    if (st.log.length > 12) st.log = st.log.slice(-12);
+    const beats = buildBeats(events, b);
+    st.animating = true;
     updateBattleDOM();
-    if (b.over) { finishBattle(); return; }
-    if (st.auto) scheduleAuto();
+    startAnim(beats, view, function () {
+      if (!st || !st.open) return;
+      st.animating = false;
+      updateBattleDOM();
+      if (b.over) { finishBattle(); return; }
+      if (st.auto) scheduleAuto();
+    });
   }
 
   function frontierNext(S, regionId) {
@@ -392,6 +838,7 @@
   function finishBattle() {
     if (!st || st.ended) return;
     st.ended = true;
+    st.animating = false;
     clearTimers();
     const S = App().getS(), b = st.battle;
     if (b.mode === 'worldboss') {
@@ -587,6 +1034,7 @@
     if (!st) return;
     const endedRegion = st.opts && st.opts.mode === 'adventure' ? st.opts.regionId : null;
     clearTimers();
+    stopAnim();
     st.open = false;
     const root = $('#battleRoot');
     if (root) { root.classList.add('hidden'); root.innerHTML = ''; }
@@ -625,6 +1073,8 @@
     if (el.disabled) return;
     const act = el.dataset.act;
     if (act.indexOf('battle-') !== 0) return;
+    // 动画播放中仍允许切换自动/倍速与呼出撤离确认，避免出剑请求在结算前抢先进入
+    if (st.animating && act !== 'battle-auto' && act !== 'battle-speed' && act !== 'battle-exit') return;
     App().sfx('click');
     if (act === 'battle-exit') { B.askExit(); return; }
     if (st.ended) {

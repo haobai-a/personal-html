@@ -1023,7 +1023,7 @@ small { font-size: 12px; line-height: 1.5; }
 .boss-arena-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 10, 13, .12) 0%, rgba(5, 10, 13, .34) 44%, rgba(5, 10, 13, .94) 100%); }
 .boss-arena-top { position: absolute; left: 12px; right: 12px; top: 11px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .boss-arena-hp { font-size: 10px; color: rgba(236, 228, 212, .8); letter-spacing: .4px; }
-.boss-model-wrap { position: absolute; left: 50%; top: 44%; z-index: 1; width: 190px; height: 206px; transform: translate(-50%, -50%); display: grid; place-items: center; animation: bossFloat 4.4s ease-in-out infinite; pointer-events: none; }
+.boss-model-wrap { position: absolute; left: 50%; top: 51%; z-index: 1; width: 174px; height: 190px; transform: translate(-50%, -50%); display: grid; place-items: center; animation: bossFloat 4.4s ease-in-out infinite; pointer-events: none; }
 .boss-model-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .58)); }
 .boss-arena-info { position: relative; z-index: 2; padding: 14px; }
 .boss-arena-info h2 { font-size: 25px; letter-spacing: 2px; color: #f6e8cd; text-shadow: 0 2px 14px rgba(0, 0, 0, .72); }
@@ -1148,7 +1148,7 @@ small { font-size: 12px; line-height: 1.5; }
   .bounty-art { flex: 0 0 156px; width: 100%; }
   .bounty-art svg { height: 142px; }
   .boss-arena { height: 306px; }
-  .boss-model-wrap { width: 236px; height: 258px; }
+  .boss-model-wrap { width: 208px; height: 228px; }
 }
 @media (max-height: 720px) {
   .intro-main { margin-top: 14px; margin-bottom: 10px; }
@@ -1179,4 +1179,526 @@ small { font-size: 12px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   .enemy-model-stage > .monster-svg, .player-model-stage > .hero-svg, .boss-model-wrap, .bounty-art svg { animation: none; }
   .model-stage[class*="-"], .battle.battle-shake, .impact-ring, .battle-mark { animation-duration: .01ms !important; }
+}
+
+/* ==================================================================
+   v1.2 · 双人对战舞台：主角左侧 / 妖灵右侧，同一水平线
+   所有战斗反馈由 battle.js 以 60fps 帧循环驱动，这里提供模型、
+   顿帧、闪白、刀光、火花、液滴、飘字、击杀爆裂的视觉样式。
+   ================================================================== */
+#battleRoot { overflow: hidden; background: #050a0d; }
+.battle { will-change: transform; }
+.battle-arena { display: flex; align-items: center; justify-content: center; padding: 4px 10px 2px; overflow: hidden; }
+.battle .duel-stage {
+  --plate-h: 100px;
+  --stage-h: 228px;
+  --foot-h: 36px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0;
+}
+.battle .duel-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 36% at 24% 74%, rgba(95, 211, 184, .14), transparent 72%),
+    radial-gradient(ellipse 45% 36% at 76% 74%, rgba(233, 194, 124, .13), transparent 72%);
+}
+.battle .duel-stage::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: calc(var(--plate-h) + var(--stage-h) - 11px);
+  height: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(104, 220, 192, .38) 22%, rgba(233, 194, 124, .3) 50%, rgba(233, 194, 124, .34) 78%, transparent);
+  box-shadow: 0 0 14px rgba(233, 194, 124, .16);
+}
+.battle .duel-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+}
+.battle .duel-plate {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--plate-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 9px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: linear-gradient(165deg, rgba(14, 27, 32, .88), rgba(5, 11, 14, .92));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .045);
+  backdrop-filter: blur(8px);
+}
+.battle .player-plate { border-left: 2px solid rgba(94, 225, 193, .6); }
+.battle .enemy-plate { border-right: 2px solid rgba(233, 194, 124, .45); }
+.battle .duel-plate .player-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.battle .duel-plate .player-name b {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: .5px;
+  color: #f0e5d2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battle .duel-plate .player-name span {
+  flex: 0 0 auto;
+  font-size: 8px;
+  line-height: 1.2;
+  letter-spacing: .1px;
+  color: var(--gold-2);
+  white-space: nowrap;
+}
+.battle .duel-plate .enemy-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.battle .duel-plate .enemy-tag {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  font-size: 8px;
+  line-height: 1.35;
+  border-radius: 4px;
+}
+.battle .duel-plate .enemy-el {
+  min-width: 0;
+  font-size: 8px;
+  line-height: 1.35;
+  letter-spacing: .2px;
+  color: rgba(229, 222, 207, .68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battle .duel-plate .enemy-name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  text-align: left;
+  color: #f5ebd9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: none;
+}
+.battle .duel-plate .enemy-name em { font-size: 8.5px; font-weight: 400; color: #e7b6a8; letter-spacing: .5px; }
+.battle .duel-plate .bar.hp { width: 100%; height: 6px; margin: 0; }
+.battle .duel-plate .bar > i { transition: none; }
+.battle .duel-plate .hp-row {
+  justify-content: flex-start;
+  min-height: 12px;
+  gap: 1px 4px;
+  flex-wrap: wrap;
+  font-size: 8px;
+  line-height: 1.3;
+  color: rgba(230, 222, 208, .78);
+}
+.battle .duel-plate .hp-row > span { white-space: nowrap; }
+.battle .duel-plate .bar.energy { height: 3px; margin-top: 1px; background: rgba(255, 255, 255, .07); }
+.battle .duel-plate .bar.energy > i { background: linear-gradient(90deg, #5a9e8f, #8ff0d9); }
+.battle .duel-plate .shield-chip { flex: 0 0 auto; padding: 0 4px; font-size: 7.5px; line-height: 1.5; }
+
+/* 模型站位：两名角色站在同一条地线上 */
+.battle .duel-side .model-stage {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: var(--stage-h);
+  margin: 0;
+  padding: 0;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.battle .duel-side .model-art {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.battle .duel-side .model-body {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.battle .player-model-stage .model-body { width: clamp(92px, 68%, 126px); aspect-ratio: 180 / 240; }
+.battle .enemy-model-stage .model-body { width: min(172px, 104%); aspect-ratio: 220 / 216; }
+.battle .duel-side .model-body > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.battle .duel-side .player-model-stage .hero-svg {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55));
+  animation: heroIdle 4.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.battle .duel-side .enemy-model-stage .monster-svg {
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .55));
+  animation: enemyFloat 3.8s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.battle .duel-side .model-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 78%;
+  height: 20px;
+  transform: translateX(-50%);
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(233, 194, 124, .18), rgba(0, 0, 0, 0) 70%);
+}
+.battle .duel-side .model-sigil {
+  z-index: 3;
+  width: 27px;
+  height: 27px;
+  font-size: 13px;
+}
+.battle .duel-side .enemy-model-stage .model-sigil { left: 4px; bottom: 10px; width: 30px; height: 30px; font-size: 15px; color: #f0c7ad; border-color: rgba(240, 170, 120, .4); }
+.battle .duel-side .player-model-stage .model-sigil { right: 2px; bottom: 8px; width: 25px; height: 25px; font-size: 12px; color: var(--jade); border-color: rgba(104, 220, 192, .4); }
+.battle .duel-side .pet-orb { right: 0; bottom: 28px; width: 26px; height: 26px; font-size: 12px; }
+.battle .duel-side .model-stage > .fx-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; }
+.battle .duel-side .model-stage .float { top: 10%; }
+
+.battle .duel-foot {
+  flex: 0 0 auto;
+  min-height: var(--foot-h);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 5px 2px 0;
+  min-width: 0;
+}
+.battle .duel-foot .player-weapon-tag {
+  align-self: center;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid rgba(233, 194, 124, .2);
+  border-radius: 999px;
+  background: rgba(7, 13, 17, .45);
+  color: rgba(236, 215, 174, .78);
+  font-size: 8px;
+  line-height: 1.45;
+  letter-spacing: .3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battle .duel-foot .battle-intel {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 7.5px;
+  line-height: 1.35;
+  letter-spacing: .15px;
+  color: rgba(200, 193, 180, .58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.battle .duel-foot .status-row { justify-content: center; align-items: center; min-height: 14px; gap: 3px; }
+.battle .duel-foot .sts { font-size: 8px; padding: 1px 5px; }
+
+.battle .duel-center {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--plate-h) + var(--stage-h) * .52);
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.battle .duel-center::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: calc(var(--stage-h) * .72);
+  transform: translate(-50%, -50%);
+  background: linear-gradient(180deg, transparent, rgba(233, 194, 124, .14) 30%, rgba(233, 194, 124, .2) 70%, transparent);
+  pointer-events: none;
+}
+.battle .duel-center .vs {
+  position: relative;
+  z-index: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 194, 124, .16);
+  background: rgba(5, 10, 13, .55);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(233, 194, 124, .62);
+  backdrop-filter: blur(3px);
+}
+.battle .duel-center .vs::before, .battle .duel-center .vs::after { display: none; }
+
+.battle .duel-fx { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: visible; }
+.battle .duel-stage { isolation: isolate; }
+
+/* ---- 1/2. 顿帧、受击闪白（5 帧 / 2 帧，由 JS 帧循环切换 class） ---- */
+.battle .model-stage.hit-flash .model-body > svg {
+  filter: brightness(0) invert(1) drop-shadow(0 0 14px rgba(255, 255, 255, .85)) !important;
+}
+.battle.is-hitstop .battle-bg,
+.battle.is-hitstop .model-stage,
+.battle.is-hitstop .model-stage * { animation-play-state: paused !important; }
+.battle .battle-bg { animation: battleBgBreath 18s ease-in-out infinite alternate; }
+.battle .player-model-stage[data-anim="windup"] .model-body,
+.battle .enemy-model-stage[data-anim="windup"] .model-body { filter: drop-shadow(0 0 10px rgba(233, 194, 124, .35)); }
+.battle .model-stage[data-anim="strike"] .model-body { filter: drop-shadow(0 0 10px rgba(255, 224, 160, .35)); }
+
+/* ---- 6/7. 命中火花星芒、像素弧形刀光 ---- */
+.battle .hit-spark {
+  position: absolute;
+  z-index: 8;
+  display: block;
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, .95));
+  will-change: transform, opacity;
+}
+.battle .hit-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.battle .hit-spark.crit { filter: drop-shadow(0 0 14px rgba(255, 188, 88, .95)); }
+.battle .slash-arc {
+  position: absolute;
+  z-index: 5;
+  display: block;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.battle .slash-arc .slash-art { display: block; width: 100%; height: 100%; }
+.battle .slash-arc .slash-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px var(--slash-color, #b8fff0));
+}
+
+/* ---- 5. 伤口液滴 ---- */
+.battle .wound-drop {
+  position: absolute;
+  z-index: 7;
+  display: block;
+  border-radius: 52% 52% 58% 42%;
+  box-shadow: 0 0 4px rgba(255, 142, 104, .45);
+  pointer-events: none;
+  will-change: left, top, opacity;
+}
+
+/* ---- 8. 伤害飘字：轻跳后闪烁消失 ---- */
+.battle .duel-float {
+  position: absolute;
+  z-index: 9;
+  transform: translate(-50%, -50%);
+  color: #ffd28a;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: .5px;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .92), 0 0 15px rgba(255, 186, 90, .28);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.battle .duel-float.crit { font-size: 31px; color: #ffb657; text-shadow: 0 0 20px rgba(255, 145, 55, .8), 0 3px 10px rgba(0, 0, 0, .92); }
+.battle .duel-float.fx-heal { color: #8ff0c8; text-shadow: 0 0 15px rgba(104, 220, 192, .5), 0 2px 8px rgba(0, 0, 0, .9); }
+.battle .duel-float.fx-shield { color: #9edcf2; font-size: 18px; }
+.battle .duel-float.fx-dodge { color: #c3cfd6; font-size: 18px; }
+.battle .duel-float.fx-buff { color: #f1d07f; font-size: 18px; }
+.battle .duel-float.fx-dot { color: #e4b18a; font-size: 20px; }
+.battle .duel-float.fx-ult { font-size: 34px; color: #fff0c0; letter-spacing: 1px; }
+.battle .duel-float.fx-pet { font-size: 19px; color: #ffe1a6; }
+
+/* ---- 击杀：9 帧顿帧 + 慢动作爆裂 ---- */
+.battle .kill-wave {
+  position: absolute;
+  z-index: 6;
+  display: block;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 231, 174, .85);
+  background: radial-gradient(circle, rgba(255, 244, 210, .55) 0%, rgba(255, 214, 140, .18) 42%, transparent 70%);
+  box-shadow: 0 0 36px rgba(255, 214, 140, .55), inset 0 0 28px rgba(255, 238, 196, .35);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.battle .kill-shard {
+  position: absolute;
+  z-index: 7;
+  display: block;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(255, 224, 160, .7);
+  pointer-events: none;
+  will-change: left, top, transform, opacity;
+}
+.battle .model-stage.kill-burst .model-art { animation: killDissolve .567s ease-out both; }
+.battle .model-stage.kill-burst { filter: drop-shadow(0 0 20px rgba(255, 226, 164, .75)); }
+.battle.kill-slowmo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 46%, transparent 18%, rgba(0, 0, 0, .58) 86%);
+  animation: killVignette .5s ease-out both;
+}
+.battle.kill-slowmo .battle-bg { filter: brightness(.48) saturate(.82); }
+.battle.kill-slowmo .battle-top { opacity: .7; }
+
+@keyframes battleBgBreath {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-5px, -3px, 0); }
+}
+@keyframes killDissolve {
+  0% { opacity: 1; filter: brightness(1.65); transform: scale(1); }
+  42% { opacity: .9; filter: brightness(1.25) saturate(1.35); transform: scale(1.02); }
+  100% { opacity: 0; filter: brightness(2.2); transform: scale(.82) translateY(5px); }
+}
+@keyframes killVignette {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 战斗中控：保持与舞台同宽，触控区足够大 */
+.battle .battle-ctrl { width: calc(100% - 30px); max-width: 560px; margin: 0 auto; }
+.battle .battle-log { width: calc(100% - 30px); max-width: 560px; margin: 6px auto 7px; }
+
+@media (max-height: 720px) {
+  .battle .duel-stage { --plate-h: 92px; --stage-h: 178px; --foot-h: 31px; }
+  .battle .player-model-stage .model-body { width: clamp(82px, 56%, 104px); }
+  .battle .enemy-model-stage .model-body { width: min(146px, 100%); }
+  .battle .duel-plate { padding: 6px 8px; gap: 3px; }
+  .battle .duel-plate .player-name b { font-size: 13px; }
+  .battle .duel-plate .enemy-name { font-size: 14px; }
+  .battle .duel-plate .hp-row { font-size: 7.5px; }
+  .battle .duel-foot { padding-top: 3px; }
+  .battle .duel-foot .battle-intel { font-size: 7px; }
+  .battle .player-model-stage .model-sigil { width: 23px; height: 23px; font-size: 11px; }
+  .battle .enemy-model-stage .model-sigil { width: 27px; height: 27px; font-size: 13px; }
+  .battle .battle-log { height: 47px; margin-top: 4px; margin-bottom: 5px; }
+}
+@media (max-width: 350px) {
+  .battle .battle-arena { padding-left: 7px; padding-right: 7px; }
+  .battle .duel-stage { column-gap: 7px; }
+  .battle .duel-plate { padding: 6px 7px; }
+  .battle .duel-plate .player-name b { font-size: 12px; }
+  .battle .duel-plate .player-name span { font-size: 7px; }
+  .battle .duel-plate .enemy-name { font-size: 13px; letter-spacing: .5px; }
+  .battle .duel-plate .hp-row { font-size: 7px; gap: 1px 3px; }
+  .battle .duel-float { font-size: 20px; }
+  .battle .duel-float.crit { font-size: 27px; }
+  .battle .duel-foot .battle-intel { font-size: 6.5px; }
+  .battle .duel-foot .player-weapon-tag { font-size: 7px; padding: 1px 5px; }
+  .battle .battle-ctrl { width: calc(100% - 22px); }
+  .battle .battle-log { width: calc(100% - 22px); }
+}
+@media (min-width: 900px) {
+  .battle .duel-stage { --plate-h: 108px; --stage-h: 266px; --foot-h: 40px; max-width: 730px; column-gap: 18px; }
+  .battle .player-model-stage .model-body { width: 162px; }
+  .battle .enemy-model-stage .model-body { width: 236px; }
+  .battle .duel-plate { padding: 10px 13px; gap: 5px; border-radius: 16px; }
+  .battle .duel-plate .player-name b { font-size: 16px; }
+  .battle .duel-plate .player-name span { font-size: 9px; }
+  .battle .duel-plate .enemy-name { font-size: 18px; letter-spacing: 1.5px; }
+  .battle .duel-plate .enemy-tag { font-size: 9px; padding: 1px 6px; }
+  .battle .duel-plate .enemy-el { font-size: 9px; }
+  .battle .duel-plate .hp-row { font-size: 9px; }
+  .battle .duel-plate .bar.hp { height: 8px; }
+  .battle .duel-plate .bar.energy { height: 4px; }
+  .battle .duel-side .model-sigil { width: 34px; height: 34px; font-size: 16px; }
+  .battle .duel-side .enemy-model-stage .model-sigil { width: 38px; height: 38px; font-size: 18px; }
+  .battle .duel-foot { padding-top: 7px; gap: 3px; }
+  .battle .duel-foot .player-weapon-tag { font-size: 9px; padding: 2px 9px; }
+  .battle .duel-foot .battle-intel { font-size: 9px; }
+  .battle .duel-foot .sts { font-size: 9px; padding: 1px 6px; }
+  .battle .duel-center .vs { font-size: 10px; }
+  .battle .duel-float { font-size: 28px; }
+  .battle .duel-float.crit { font-size: 38px; }
+  .battle .duel-float.fx-ult { font-size: 42px; }
+  .battle .hit-spark { filter: drop-shadow(0 0 10px rgba(255, 255, 255, .95)); }
+  .battle .battle-ctrl { width: calc(100% - 48px); max-width: 730px; }
+  .battle .battle-log { width: calc(100% - 48px); max-width: 730px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle .battle-bg { animation: none; }
+  .battle .duel-side .hero-svg, .battle .duel-side .monster-svg { animation: none; }
+}
+
+/* ===== 像素角色与妖兽：放大时保持硬边像素，不做平滑插值 ===== */
+.hero-svg,
+.monster-svg {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+.hero-svg .pixel-body,
+.hero-svg .pixel-sword,
+.monster-svg .pixel-body {
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
 }
