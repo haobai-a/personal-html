@@ -957,3 +957,226 @@ small { font-size: 12px; line-height: 1.5; }
   .gacha-col .rates { margin-bottom: 0; }
   .gacha-note { margin-top: 18px; }
 }
+
+/* ==================================================================
+   v1.1.0 · 外观皮肤 / 新玩法 / 模型战斗
+   ================================================================== */
+.intro-content { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.intro-content::-webkit-scrollbar { display: none; }
+.intro-top, .intro-main, .intro-form { flex: 0 0 auto; }
+.intro-main { margin-bottom: 2.8vh; }
+.intro-skin-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.intro-skin-head small { font-size: 9.5px; color: rgba(200, 195, 180, .58); letter-spacing: .5px; }
+.intro-skins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: -1px 0 3px; }
+.intro-skin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px 6px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, .11); background: rgba(5, 12, 15, .52); color: #d8cfbd; font: inherit; text-align: center; cursor: pointer; backdrop-filter: blur(6px); transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
+.intro-skin:active { transform: scale(.98); }
+.intro-skin.active { border-color: rgba(233, 194, 124, .72); background: rgba(28, 31, 24, .74); box-shadow: 0 0 26px rgba(233, 194, 124, .14), inset 0 0 20px rgba(233, 194, 124, .06); }
+.intro-skin-art { display: grid; place-items: center; width: 100%; height: 62px; overflow: hidden; border-radius: 9px; background: radial-gradient(circle at 50% 66%, rgba(233, 194, 124, .14), transparent 65%); }
+.intro-skin-art svg { display: block; width: auto; height: 100%; max-width: 100%; max-height: 100%; filter: drop-shadow(0 4px 9px rgba(0, 0, 0, .55)); }
+.intro-skin-name { font-size: 10.5px; letter-spacing: .4px; white-space: nowrap; }
+.intro-skin.active .intro-skin-name { color: var(--gold); }
+
+/* 模式入口（手机与桌面都让三个模式完整可见） */
+.mode-hub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; gap: 8px; overflow: visible; padding: 0; margin: 0 0 14px; }
+.mode-hub::-webkit-scrollbar { display: none; }
+.mode-card { position: relative; min-width: 0; min-height: 142px; padding: 10px 9px; border-radius: 16px; border: 1px solid rgba(233, 194, 124, .2); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; color: #f1e7d3; font: inherit; background: linear-gradient(160deg, #142126, #0a1318); box-shadow: 0 10px 28px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .05); transition: transform .2s, border-color .2s; }
+.mode-card:active { transform: scale(.985); }
+.mode-bg { position: absolute; inset: 0; background-size: cover; background-position: center 46%; opacity: .64; transform: scale(1.03); filter: saturate(.82); }
+.mode-veil { position: absolute; inset: 0; background: linear-gradient(165deg, rgba(4, 10, 13, .16) 0%, rgba(4, 10, 13, .54) 48%, rgba(4, 10, 13, .94) 100%); }
+.mode-kind, .mode-mark, .mode-body, .mode-go { position: relative; z-index: 1; }
+.mode-kind { align-self: flex-start; max-width: 100%; font-size: 8px; line-height: 1; letter-spacing: .3px; white-space: nowrap; color: var(--gold); padding: 3px 6px; border-radius: 999px; border: 1px solid rgba(233, 194, 124, .32); background: rgba(6, 12, 15, .38); backdrop-filter: blur(4px); }
+.mode-mark { position: absolute; right: 4px; top: 7px; z-index: 0; font-size: 46px; line-height: 1; font-weight: 700; color: rgba(233, 194, 124, .14); text-shadow: 0 0 28px rgba(233, 194, 124, .2); pointer-events: none; user-select: none; }
+.mode-body { display: flex; flex-direction: column; gap: 2px; margin-top: 26px; max-width: 100%; }
+.mode-body b { font-size: 15px; letter-spacing: .5px; color: #f7eddb; line-height: 1.3; text-shadow: 0 2px 14px rgba(0, 0, 0, .78); }
+.mode-body small { font-size: 8.5px; line-height: 1.35; color: rgba(226, 218, 202, .78); letter-spacing: .1px; }
+.mode-go { display: inline-flex; align-items: center; gap: 1px; margin-top: 6px; font-size: 9px; letter-spacing: .5px; color: var(--jade); white-space: nowrap; }
+.mode-go svg { width: 10px; height: 10px; }
+.mode-card.worldboss-card .mode-kind { color: #f0b99d; border-color: rgba(240, 160, 120, .36); }
+.mode-card.endless-card .mode-kind { color: #bcb6ff; border-color: rgba(155, 145, 255, .36); }
+.mode-card.bounty-card { background: radial-gradient(130% 120% at 100% 0%, rgba(150, 80, 54, .34), transparent 58%), linear-gradient(160deg, #1d2428, #0c1317); }
+.mode-card.bounty-card .mode-mark { color: rgba(233, 194, 124, .2); }
+.mode-card.cleared .mode-bg { filter: grayscale(.5) brightness(.58); }
+.mode-card.locked { border-color: rgba(255, 255, 255, .09); }
+.mode-card.locked .mode-bg { filter: grayscale(.7) brightness(.62); }
+.mode-card.locked .mode-go { color: rgba(200, 195, 180, .46); }
+.mode-card.locked .mode-body b { color: #c8bfb0; }
+
+/* 外观商店 */
+.skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.skin-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; margin-bottom: 0; }
+.skin-card.worn { border-color: rgba(233, 194, 124, .52); box-shadow: 0 0 0 1px rgba(233, 194, 124, .12), 0 12px 30px rgba(0, 0, 0, .32); }
+.skin-art { position: relative; height: 148px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(160deg, rgba(20, 36, 42, .86), rgba(6, 12, 16, .96)); border: 1px solid rgba(255, 255, 255, .05); }
+.skin-art::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 64%, var(--skin-aura, #5fd3b8), transparent 63%); opacity: .25; pointer-events: none; }
+.skin-art svg { position: relative; z-index: 1; display: block; width: auto; height: 100%; max-width: 100%; max-height: 100%; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .55)); }
+.skin-art > .seal { position: relative; z-index: 1; }
+.skin-rarity { position: absolute; left: 7px; top: 7px; z-index: 2; font-size: 9px; letter-spacing: .8px; padding: 2px 6px; border-radius: 999px; background: rgba(5, 11, 14, .58); border: 1px solid rgba(255, 255, 255, .12); }
+.skin-free { position: absolute; right: 7px; top: 7px; z-index: 2; font-size: 8.5px; letter-spacing: .5px; padding: 2px 6px; border-radius: 999px; color: var(--jade); background: rgba(5, 11, 14, .58); border: 1px solid rgba(104, 220, 192, .24); }
+.skin-info { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.skin-name { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+.skin-name b { font-size: 14px; letter-spacing: .5px; color: #f4ead6; }
+.skin-name small { font-size: 9px; color: var(--gold-2); letter-spacing: .4px; }
+.skin-info p { font-size: 10px; line-height: 1.55; color: var(--muted); margin: 0; min-height: 31px; }
+.skin-info .btn { min-height: 36px; margin-top: auto; font-size: 11px; }
+
+/* 世界首领 / 悬赏令层 */
+.boss-arena { position: relative; height: 252px; margin-bottom: 12px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background-size: cover; background-position: center 45%; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: flex-end; }
+.boss-arena-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 10, 13, .12) 0%, rgba(5, 10, 13, .34) 44%, rgba(5, 10, 13, .94) 100%); }
+.boss-arena-top { position: absolute; left: 12px; right: 12px; top: 11px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.boss-arena-hp { font-size: 10px; color: rgba(236, 228, 212, .8); letter-spacing: .4px; }
+.boss-model-wrap { position: absolute; left: 50%; top: 44%; z-index: 1; width: 190px; height: 206px; transform: translate(-50%, -50%); display: grid; place-items: center; animation: bossFloat 4.4s ease-in-out infinite; pointer-events: none; }
+.boss-model-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .58)); }
+.boss-arena-info { position: relative; z-index: 2; padding: 14px; }
+.boss-arena-info h2 { font-size: 25px; letter-spacing: 2px; color: #f6e8cd; text-shadow: 0 2px 14px rgba(0, 0, 0, .72); }
+.boss-arena-info p { font-size: 10.5px; line-height: 1.6; color: rgba(232, 224, 210, .78); margin-top: 3px; }
+.boss-hp-card { padding: 12px 13px; margin-bottom: 10px; }
+.boss-hp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 10.5px; color: var(--muted); }
+.boss-hp-top > span { display: inline-flex; align-items: center; gap: 4px; }
+.boss-hp-top b { color: #ecd6ab; font-weight: 600; }
+.boss-info-card { padding: 13px; }
+.boss-reward-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(233, 194, 124, .07); border: 1px solid rgba(233, 194, 124, .16); font-size: 10px; color: var(--muted); }
+.boss-reward-line b { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 3px; font-size: 11px; color: var(--gold); font-weight: 600; }
+.boss-info-card .hint { margin: 0 0 10px; line-height: 1.6; }
+.boss-hp-card .gain-grid { margin-top: 10px; }
+.bounty-intro { display: flex; flex-direction: column; gap: 7px; padding: 14px; margin-bottom: 10px; }
+.bounty-intro .eyebrow { margin-bottom: 1px; }
+.bounty-intro h2 { font-size: 22px; letter-spacing: 2px; color: #f1e3c8; }
+.bounty-intro p { font-size: 10.5px; line-height: 1.65; color: var(--muted); }
+.bounty-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.bounty-card { display: flex; align-items: stretch; gap: 11px; padding: 11px; margin-bottom: 0; }
+.bounty-card.done { opacity: .72; }
+.bounty-art { position: relative; flex: 0 0 110px; width: 110px; min-height: 132px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(165deg, rgba(24, 43, 48, .9), rgba(7, 13, 17, .95)); border: 1px solid rgba(255, 255, 255, .06); }
+.bounty-art svg { display: block; width: 100%; height: 118px; overflow: visible; animation: enemyFloat 4.8s ease-in-out infinite; }
+.bounty-state { position: absolute; left: 6px; top: 6px; z-index: 1; font-size: 8.5px; letter-spacing: .5px; padding: 2px 6px; border-radius: 999px; color: var(--gold-2); background: rgba(5, 11, 14, .66); border: 1px solid rgba(233, 194, 124, .24); }
+.bounty-card.done .bounty-state { color: var(--jade); border-color: rgba(104, 220, 192, .3); }
+.bounty-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bounty-region { font-size: 9px; color: var(--muted); letter-spacing: .4px; }
+.bounty-main h3 { font-size: 16px; line-height: 1.3; letter-spacing: 1px; color: #f3e7d1; }
+.bounty-rewards { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 1px 0; }
+.bounty-rewards .rw { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; color: #d7c9b1; white-space: nowrap; }
+.bounty-rewards .rw.gold { color: var(--gold); }
+.bounty-desc { font-size: 9px; line-height: 1.5; color: var(--faint); }
+.bounty-main .btn { margin-top: auto; min-height: 35px; font-size: 11px; }
+
+/* 战斗：玩家 / 怪物模型 */
+.model-stage { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; will-change: transform; }
+.enemy-model-stage { width: 212px; height: 208px; margin: 0 auto; }
+.player-model-stage { width: 86px; height: 100px; flex-basis: 86px; }
+.model-stage > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.enemy-model-stage > .monster-svg { filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .55)); animation: enemyFloat 3.8s ease-in-out infinite; }
+.battle .model-stage .monster-sigil { display: none; }
+.player-model-stage > .hero-svg { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .52)); animation: heroIdle 4.2s ease-in-out infinite; }
+.model-sigil { position: absolute; z-index: 3; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(233, 194, 124, .42); background: rgba(6, 12, 16, .74); color: var(--gold); font-weight: 600; line-height: 1; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
+.enemy-model-stage .model-sigil { left: 2px; bottom: 18px; width: 34px; height: 34px; font-size: 17px; color: #f0c7ad; border-color: rgba(240, 170, 120, .4); }
+.player-model-stage .model-sigil { right: -4px; bottom: 8px; width: 27px; height: 27px; font-size: 13px; color: var(--jade); border-color: rgba(104, 220, 192, .4); }
+.model-stage > .fx-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; }
+.model-stage .float { top: 10%; }
+.player-model-stage .float { font-size: 18px; }
+.enemy-model-stage .float { top: 8%; }
+.player-model-stage .pet-orb { right: -8px; bottom: 26px; }
+
+/* 攻击 · 受击 · 状态动画 */
+.model-stage.hero-attack { animation: heroAttack .52s cubic-bezier(.2, .9, .3, 1); }
+.model-stage.hero-ult { animation: heroUlt .72s cubic-bezier(.2, .85, .25, 1); }
+.model-stage.pet-attack { animation: petAttack .52s ease-out; }
+.model-stage.monster-hit { animation: monsterHit .52s cubic-bezier(.2, .9, .3, 1); }
+.model-stage.monster-attack { animation: monsterAttack .52s cubic-bezier(.2, .9, .3, 1); }
+.model-stage.hero-hit { animation: heroHit .52s cubic-bezier(.2, .9, .3, 1); }
+.model-stage.dot-hit { animation: dotHit .6s ease-out; }
+.model-stage.dodge { animation: dodgeMove .52s ease-out; }
+.model-stage.heal { animation: healPulse .68s ease-out; }
+.model-stage.shielded { animation: shieldPulse .68s ease-out; }
+.model-stage.debuffed { animation: debuffHit .62s ease-out; }
+.model-stage.buffed { animation: buffPulse .68s ease-out; }
+.impact-ring { position: absolute; left: 50%; top: 46%; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: 2px solid rgba(255, 214, 144, .78); transform: translate(-50%, -50%); pointer-events: none; animation: impactRing .72s ease-out forwards; }
+.impact-ring.crit { width: 54px; height: 54px; border-color: #ffa94d; box-shadow: 0 0 24px rgba(255, 150, 60, .55); }
+.impact-ring.ult { width: 60px; height: 60px; border-color: #f5e0a6; box-shadow: 0 0 34px rgba(233, 194, 124, .6); }
+.impact-ring.pet { border-color: #e9d29a; }
+.impact-ring.heal { border-color: #7ee7c4; box-shadow: 0 0 20px rgba(104, 220, 192, .38); }
+.impact-ring.shield { border-color: #8fd8f0; box-shadow: 0 0 20px rgba(111, 200, 232, .35); }
+.impact-ring.dot { border-color: #d6a77e; }
+.battle-mark { position: absolute; left: 50%; top: 20%; z-index: 6; transform: translateX(-50%); font-family: var(--serif); font-size: 32px; font-weight: 700; color: #dfe8ea; text-shadow: 0 0 18px rgba(180, 220, 230, .5), 0 4px 12px rgba(0, 0, 0, .82); pointer-events: none; animation: markPop .76s ease-out forwards; }
+.battle.battle-shake { animation: battleShake .42s linear; }
+.battle.flash-crit::after, .battle.flash-ult::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; animation: flashFade .4s ease-out forwards; }
+.battle.flash-crit::after { background: radial-gradient(circle at 50% 42%, rgba(255, 210, 130, .34), transparent 62%); }
+.battle.flash-ult::after { background: radial-gradient(circle at 50% 42%, rgba(244, 224, 170, .46), transparent 64%); }
+.boss-result .boss-result-hp { margin: 9px 0 2px; }
+.boss-result.boss-killed .result-card, .result-card.boss-killed { border-color: rgba(233, 194, 124, .5); }
+.mode-card, .skin-card, .boss-model-wrap, .bounty-art svg { backface-visibility: hidden; }
+
+@keyframes enemyFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes heroIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes bossFloat { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 8px)); } }
+@keyframes heroAttack { 0% { transform: translateX(0) scale(1); } 35% { transform: translateX(26px) scale(1.05); } 55% { transform: translateX(20px) scale(1.02); } 100% { transform: translateX(0) scale(1); } }
+@keyframes heroUlt { 0% { transform: translate(0) scale(1); filter: brightness(1); } 28% { transform: translate(16px, -6px) scale(1.08); filter: brightness(1.45); } 48% { transform: translate(34px, -2px) scale(1.1); filter: brightness(1.65); } 100% { transform: translate(0) scale(1); filter: brightness(1); } }
+@keyframes petAttack { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-8px) scale(1.06); filter: brightness(1.3); } 100% { transform: translateY(0) scale(1); } }
+@keyframes monsterHit { 0% { transform: translate(0) rotate(0); filter: brightness(1); } 22% { transform: translate(-12px, 3px) rotate(-2deg); filter: brightness(1.55); } 46% { transform: translate(9px, 0) rotate(1.5deg); } 70% { transform: translate(-5px, 0); } 100% { transform: translate(0) rotate(0); filter: brightness(1); } }
+@keyframes monsterAttack { 0% { transform: translateY(0) scale(1); } 38% { transform: translateY(16px) scale(1.06); } 68% { transform: translateY(10px) scale(1.02); } 100% { transform: translateY(0) scale(1); } }
+@keyframes heroHit { 0% { transform: translate(0); filter: brightness(1); } 24% { transform: translate(-12px, 2px); filter: brightness(1.45); } 55% { transform: translate(7px, 0); } 100% { transform: translate(0); filter: brightness(1); } }
+@keyframes dotHit { 0%, 100% { opacity: 1; filter: brightness(1); } 35% { opacity: .62; filter: brightness(1.3); } 70% { opacity: .86; } }
+@keyframes dodgeMove { 0% { transform: translateX(0); opacity: 1; } 40% { transform: translateX(-34px); opacity: .55; } 100% { transform: translateX(0); opacity: 1; } }
+@keyframes healPulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.3) drop-shadow(0 0 16px rgba(104, 220, 192, .6)); transform: translateY(-3px); } 100% { filter: brightness(1); transform: none; } }
+@keyframes shieldPulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.2) drop-shadow(0 0 18px rgba(111, 200, 232, .65)); transform: scale(1.03); } 100% { filter: brightness(1); transform: none; } }
+@keyframes debuffHit { 0% { filter: brightness(1); } 35% { filter: brightness(.62) saturate(.6); transform: translateY(3px) scale(.98); } 100% { filter: brightness(1); transform: none; } }
+@keyframes buffPulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.24) drop-shadow(0 0 16px rgba(233, 194, 124, .55)); transform: translateY(-3px) scale(1.02); } 100% { filter: brightness(1); transform: none; } }
+@keyframes impactRing { 0% { opacity: .95; transform: translate(-50%, -50%) scale(.35); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); } }
+@keyframes markPop { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 100% { opacity: 0; transform: translate(-50%, -38px) scale(1.08); } }
+@keyframes battleShake { 0%, 100% { transform: translate(0, 0); } 18% { transform: translate(-3px, 2px); } 36% { transform: translate(3px, -2px); } 54% { transform: translate(-2px, -1px); } 72% { transform: translate(2px, 1px); } }
+@keyframes flashFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 新界面响应式 */
+@media (min-width: 720px) {
+  .mode-hub { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; margin: 0 0 16px; padding: 0; }
+  .mode-card { min-height: 148px; padding: 16px; border-radius: 18px; }
+  .mode-kind { font-size: 10px; letter-spacing: 1px; padding: 4px 8px; }
+  .mode-body { margin-top: 22px; }
+  .mode-body b { font-size: 22px; }
+  .mode-body small { font-size: 11px; }
+  .mode-go { font-size: 11px; letter-spacing: 1px; }
+  .mode-go svg { width: 12px; height: 12px; }
+  .mode-mark { font-size: 76px; right: 12px; top: 8px; }
+  .skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+  .skin-art { height: 176px; }
+  .skin-art svg { height: 100%; }
+}
+@media (min-width: 1100px) {
+  .skin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .skin-art { height: 196px; }
+  .skin-art svg { height: 100%; }
+  .mode-body small { font-size: 12px; }
+  .bounty-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .bounty-card { flex-direction: column; }
+  .bounty-art { flex: 0 0 156px; width: 100%; }
+  .bounty-art svg { height: 142px; }
+  .boss-arena { height: 306px; }
+  .boss-model-wrap { width: 236px; height: 258px; }
+}
+@media (max-height: 720px) {
+  .intro-main { margin-top: 14px; margin-bottom: 10px; }
+  .intro-title { font-size: 46px; }
+  .intro-skin-art { height: 52px; }
+  .intro-skin-art svg { height: 100%; }
+  .intro-form { gap: 7px; }
+  .intro-input, .intro-btn { height: 44px; min-height: 44px; }
+  .enemy-model-stage { width: 172px; height: 168px; }
+.player-model-stage { width: 72px; height: 86px; flex-basis: 72px; }
+  .model-sigil { transform: scale(.9); }
+}
+@media (max-width: 360px) {
+  .intro-title { font-size: 46px; letter-spacing: 5px; }
+  .intro-skins { gap: 5px; }
+  .skin-grid { gap: 8px; }
+  .skin-info p { font-size: 9.5px; }
+  .bounty-art { flex-basis: 88px; width: 88px; min-height: 118px; }
+  .bounty-main h3 { font-size: 14px; }
+  .mode-hub { gap: 6px; }
+  .mode-card { padding: 9px 7px; }
+  .mode-kind { font-size: 7.5px; padding: 3px 5px; }
+  .mode-body { margin-top: 24px; }
+  .mode-body b { font-size: 14px; }
+  .mode-body small { font-size: 8px; }
+  .mode-mark { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enemy-model-stage > .monster-svg, .player-model-stage > .hero-svg, .boss-model-wrap, .bounty-art svg { animation: none; }
+  .model-stage[class*="-"], .battle.battle-shake, .impact-ring, .battle-mark { animation-duration: .01ms !important; }
+}
